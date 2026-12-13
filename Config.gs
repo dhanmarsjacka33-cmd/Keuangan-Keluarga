@@ -3,7 +3,9 @@ const APP_CONFIG = Object.freeze({
   timezone: 'Asia/Jakarta',
   databaseProperty: 'DATABASE_SPREADSHEET_ID',
   adminEmailProperty: 'ADMIN_EMAIL',
-  allowedEmailsProperty: 'ALLOWED_EMAILS'
+  allowedEmailsProperty: 'ALLOWED_EMAILS',
+  // Origin only: the project path (/Keuangan-Keluarga/) is not part of an origin.
+  frontendOrigins: ['https://dhanmarsjacka33-cmd.github.io']
 });
 
 function getDatabase_() {
@@ -14,7 +16,7 @@ function getDatabase_() {
 
 function getCurrentUser_() {
   const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
-  if (!email) throw new Error('Email akun Google tidak terbaca. Periksa deployment web app.');
+  if (!email) throw new Error('Email akun Google tidak terbaca. Pastikan pengguna sudah login dan deployment GAS benar.');
   const p = PropertiesService.getScriptProperties();
   const allowed = String(p.getProperty(APP_CONFIG.allowedEmailsProperty) || '')
     .split(',').map(v => v.trim().toLowerCase()).filter(Boolean);
