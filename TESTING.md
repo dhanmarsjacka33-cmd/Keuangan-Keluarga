@@ -2,12 +2,24 @@
 
 Gunakan data dummy, bukan saldo keluarga sebenarnya.
 
-1. Jalankan initializeDatabase dua kali. Pastikan hanya satu spreadsheet dibuat dan tabel USERS, ACCOUNTS, CATEGORIES, SAVING_GOALS, TRANSACTIONS, AUDIT_LOGS tersedia.
+## Infrastruktur frontend/backend
+
+1. Buka GitHub Pages dan pastikan aset `assets/config.js`, `assets/styles.css`, dan `assets/app.js` termuat tanpa 404.
+2. Pastikan URL deployment GAS di `assets/config.js` benar dan iframe bridge berhasil melakukan handshake.
+3. Pastikan origin yang tidak tercantum di `APP_CONFIG.frontendOrigins` tidak mendapat respons RPC.
+4. Pastikan bridge menolak metode RPC yang tidak ada dalam allowlist.
+5. Pastikan frontend tidak mengakses Google Sheets atau menyimpan data transaksi secara lokal.
+6. Uji sesi akun Google admin dan pasangan; akun yang belum diizinkan harus ditolak backend.
+7. Uji bila browser memblokir autentikasi dalam iframe. Ikuti petunjuk membuka URL GAS di tab baru, autentikasi, lalu muat ulang halaman Pages.
+
+## Aturan dan perhitungan keuangan
+
+1. Jalankan `initializeDatabase()` dua kali. Pastikan hanya satu spreadsheet dibuat dan tabel USERS, ACCOUNTS, CATEGORIES, SAVING_GOALS, TRANSACTIONS, AUDIT_LOGS tersedia.
 2. Masukkan saldo awal: Dompet Suami Rp2.000.000, Dompet Istri Rp1.000.000, Modal Dagang Rp1.500.000. Buat Dana Darurat dan isi saldo awal Rp3.000.000. Total kekayaan harus Rp7.500.000.
 3. Transfer Rp500.000 dari Dompet Suami ke Dompet Istri. Total tetap Rp7.500.000 dan pemasukan/pengeluaran tidak berubah.
 4. Transfer Rp1.000.000 dari Dompet Istri ke Dana Darurat. Total tetap Rp7.500.000.
 5. Catat pengeluaran Rp200.000 dari Dompet Istri. Total menjadi Rp7.300.000 dan pengeluaran bulan berjalan bertambah Rp200.000.
 6. Uji nominal nol, negatif, desimal, transfer ke akun sama, saldo tidak cukup, kategori salah, dan email yang tidak diizinkan. Semua harus ditolak.
-7. Uji akses kedua akun, transaksi bersamaan, audit log, akses langsung spreadsheet, serta backup dan pemulihan.
+7. Uji transaksi bersamaan, audit log, akses langsung spreadsheet, serta backup dan pemulihan.
 
-Status: kode fondasi awal; belum diverifikasi melalui eksekusi Apps Script. Jangan gunakan untuk data sungguhan sebelum seluruh pengujian selesai.
+Status: kode fondasi dan bridge belum diverifikasi melalui deployment serta uji nyata di Apps Script. Jangan gunakan data sungguhan sebelum seluruh pengujian selesai.
