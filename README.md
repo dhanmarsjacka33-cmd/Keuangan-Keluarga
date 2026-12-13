@@ -1,25 +1,33 @@
 # Keuangan Keluarga
 
-Aplikasi keuangan keluarga berbasis Google Apps Script + Google Sheets. GitHub menyimpan source code dan riwayat pengembangan.
+Aplikasi keuangan keluarga dengan **GitHub Pages sebagai frontend**, **Google Apps Script sebagai backend**, dan **Google Sheets sebagai database**.
+
+## Arsitektur
+- Frontend: halaman statis HTML, CSS, dan JavaScript yang diterbitkan melalui GitHub Pages.
+- Backend: Google Apps Script. GAS menangani identitas akun Google, pemeriksaan allowlist, validasi transaksi, saldo, dan penyimpanan.
+- Database: Google Sheets, diakses hanya dari GAS.
+- Komunikasi frontend-backend: jembatan iframe GAS + `postMessage` yang memanggil satu endpoint RPC ber-allowlist. Frontend tidak memakai `fetch()` langsung ke Content Service dan tidak menggunakan JSONP untuk data keuangan.
+- Source control: GitHub.
 
 ## Aturan inti
 Kas Keluarga = Dompet Suami + Dompet Istri + seluruh Tabungan + Modal Dagang. Kas Keluarga adalah total kekayaan hasil perhitungan, bukan akun yang dapat dipakai untuk transaksi. Tidak ada Dompet/Uang Bersama.
 
 Transfer antar akun hanya memindahkan alokasi uang, tidak dihitung sebagai pemasukan atau pengeluaran. Setiap tujuan tabungan memiliki akun saldo sendiri.
 
-## Teknologi
-- Backend: Google Apps Script V8
-- Database: Google Sheets
-- UI: HTML, CSS, JavaScript mobile-first
-- Source control: GitHub
-- Sinkronisasi opsional: clasp
+## Struktur file
+- `index.html`, `assets/` — frontend GitHub Pages.
+- `assets/config.js` — URL deployment GAS (URL deployment bukan password atau token).
+- `Bridge.html` — jembatan komunikasi yang dijalankan oleh HTML Service GAS.
+- `Config.gs` — konfigurasi backend dan origin frontend yang diizinkan.
+- `Database.gs` — pembuatan tabel dan helper database.
+- `Auth.gs` — halaman bridge, RPC allowlist, dan profil pengguna.
+- `FinanceService.gs` — transaksi, saldo, transfer, dan tujuan tabungan.
+- `docs/` — aturan bisnis dan panduan instalasi.
+- `TESTING.md` — skenario uji sebelum dipakai dengan data sebenarnya.
 
-## File utama
-- Config.gs — konfigurasi dan akses
-- Database.gs — pembuatan tabel dan helper database
-- Auth.gs — web app dan profil pengguna
-- FinanceService.gs — transaksi, saldo, transfer, tujuan tabungan
-- Index.html, Styles.html, Client.html — antarmuka
-- docs/ — aturan bisnis, instalasi, dan pengujian
+## Catatan keamanan
+Jangan masukkan ID spreadsheet, token, password, email pribadi, atau data transaksi ke GitHub. URL deployment GAS di `assets/config.js` memang terlihat oleh pengunjung website; URL itu bukan kredensial. Akses data tetap wajib diperiksa ulang oleh GAS berdasarkan akun Google yang diizinkan.
 
-Jangan masukkan ID spreadsheet, token, password, email pribadi, atau data transaksi ke GitHub. Jangan gunakan data sungguhan sebelum pengujian selesai.
+GitHub Pages adalah website publik. Jangan meletakkan data keluarga di frontend atau di file repository. Bila akun GitHub menggunakan paket Free, repository untuk GitHub Pages harus public; source code website akan dapat dibaca publik. Pertimbangkan hal ini sebelum mengaktifkan Pages.
+
+Fondasi kode ini belum diverifikasi melalui deployment dan pengujian langsung di Apps Script. Gunakan data dummy sampai seluruh skenario uji lulus.
