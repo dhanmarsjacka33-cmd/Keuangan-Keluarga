@@ -1,0 +1,26 @@
+# Aturan Keuangan Keluarga
+
+## Kelompok saldo
+1. Dompet Suami (HUSBAND_WALLET)
+2. Dompet Istri (WIFE_WALLET)
+3. Tabungan (SAVINGS), terdiri dari beberapa akun berdasarkan tujuan
+4. Modal Dagang (BUSINESS_CAPITAL)
+
+Tidak ada Kas Bersama atau Dompet Bersama.
+
+## Kas Keluarga
+Kas Keluarga = saldo Dompet Suami + saldo Dompet Istri + seluruh saldo Tabungan + saldo Modal Dagang. Ini angka total kekayaan, bukan akun transaksi dan tidak bisa diedit langsung.
+
+## Jenis transaksi
+- Pemasukan: akun tujuan bertambah.
+- Pengeluaran: akun sumber berkurang.
+- Transfer: akun sumber berkurang dan akun tujuan bertambah dalam satu transaksi. Total kekayaan tetap.
+- Saldo awal: menetapkan saldo awal setiap akun satu kali.
+
+Target tabungan bukan saldo tambahan. Memindahkan uang ke tabungan adalah transfer internal, bukan pengeluaran.
+
+## Modal dagang
+Pada tahap awal, Modal Dagang adalah kelompok saldo yang dialokasikan untuk usaha. Omzet tidak sama dengan laba. Persediaan, utang, piutang, dan laporan laba rugi perlu modul terpisah.
+
+## Keamanan dan koreksi
+Akses diverifikasi di server berdasarkan email Google yang diizinkan. Transaksi dicatat dengan identitas pencatat. Koreksi/pembatalan transaksi dari UI belum tersedia; jangan menghapus baris transaksi secara manual.

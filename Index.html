@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html><head><base target="_top"><?!= include('Styles'); ?></head><body>
+<main class="shell">
+<header class="top"><div><p class="eyebrow">PENGELOLAAN KEUANGAN</p><h1>Keuangan Keluarga</h1><p id="profile" class="muted">Memuat akun...</p></div><div class="mark">KK</div></header>
+<section class="hero"><p class="eyebrow">KAS KELUARGA · TOTAL KEKAYAAN</p><h2 id="wealth">Rp0</h2><p>Dompet Suami + Dompet Istri + Tabungan + Modal Dagang. Bukan dompet bersama.</p></section>
+<section class="metrics"><article><span>Pemasukan bulan ini</span><strong id="income">Rp0</strong></article><article><span>Pengeluaran bulan ini</span><strong id="expense">Rp0</strong></article></section>
+<section><p class="eyebrow">POSISI UANG</p><h2>Saldo setiap akun</h2><div id="accounts" class="stack">Memuat saldo...</div></section>
+<section class="panel"><p class="eyebrow">CATAT AKTIVITAS</p><h2>Transaksi baru</h2>
+<form id="tx-form">
+<label>Jenis<select id="type"><option value="INCOME">Pemasukan</option><option value="EXPENSE">Pengeluaran</option><option value="TRANSFER">Transfer antar akun</option></select></label>
+<label>Nominal (Rp)<input id="amount" type="number" min="1" step="1" required></label><label>Tanggal<input id="date" type="date" required></label>
+<div id="from-wrap"><label>Uang berasal dari<select id="from"></select></label></div><div id="to-wrap"><label>Uang masuk ke<select id="to"></select></label></div>
+<label id="category-wrap">Kategori<select id="category"></select></label><label>Keterangan<input id="description" maxlength="500"></label>
+<button id="save" type="submit">Simpan transaksi</button><p id="tx-message" role="status"></p></form></section>
+<section class="panel"><p class="eyebrow">RENCANA KELUARGA</p><h2>Tujuan tabungan</h2>
+<form id="goal-form"><label>Nama tujuan<input id="goal-name" maxlength="100" required placeholder="Contoh: Dana Darurat"></label><label>Target (Rp)<input id="goal-target" type="number" min="0" step="1"></label><label>Tanggal target<input id="goal-date" type="date"></label><button type="submit">Buat tujuan tabungan</button><p id="goal-message" role="status"></p></form><div id="goals" class="stack"></div></section>
+<section><p class="eyebrow">AKTIVITAS TERBARU</p><h2>Riwayat transaksi</h2><div id="history" class="stack"></div></section>
+<footer>Transfer internal tidak menambah pemasukan atau pengeluaran keluarga.</footer></main>
+<?!= include('Client'); ?></body></html>
