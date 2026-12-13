@@ -24,11 +24,11 @@
       var namespace = 'KEUANGAN_KELUARGA';
       var allowedOrigins = <?!= JSON.stringify(frontendOrigins) ?>;
       var allowedMethods = ['getBootstrapData', 'createTransaction', 'createSavingGoal'];
-      var standalone = window.parent === window;
+      var showSetupHelp = <?!= JSON.stringify(isSetupPage) ?>;
       var help = document.getElementById('standalone-help');
       var status = document.getElementById('status');
 
-      if (standalone) help.hidden = false;
+      if (showSetupHelp) help.hidden = false;
 
       function reply(target, origin, message) {
         target.postMessage(message, origin);
@@ -87,7 +87,7 @@
           .rpc(method, message.payload || {});
       });
 
-      if (standalone) {
+      if (showSetupHelp) {
         document.getElementById('authorize').addEventListener('click', function () {
           this.disabled = true;
           status.textContent = 'Memeriksa izin Google...';
