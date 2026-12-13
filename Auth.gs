@@ -2,9 +2,10 @@
  * GAS no longer serves the user interface.
  * It serves a small HTML bridge used by the GitHub Pages frontend.
  */
-function doGet() {
+function doGet(e) {
   const template = HtmlService.createTemplateFromFile('Bridge');
   template.frontendOrigins = APP_CONFIG.frontendOrigins;
+  template.isSetupPage = Boolean(e && e.parameter && e.parameter.setup === '1');
   return template.evaluate()
     .setTitle(APP_CONFIG.name + ' - Backend Bridge')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
