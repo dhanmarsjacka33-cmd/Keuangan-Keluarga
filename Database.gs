@@ -46,7 +46,7 @@ function addFamilyMember(email, displayName) {
   const admin = String(p.getProperty(APP_CONFIG.adminEmailProperty) || '').trim().toLowerCase();
   if (!admin || actor !== admin) throw new Error('Hanya admin keluarga yang dapat menambahkan pengguna.');
   const normalized = String(email || '').trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized)) throw new Error('Email tidak valid.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) throw new Error('Email tidak valid.');
   const allowed = String(p.getProperty(APP_CONFIG.allowedEmailsProperty) || '').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean);
   if (!allowed.includes(normalized)) allowed.push(normalized);
   p.setProperty(APP_CONFIG.allowedEmailsProperty,allowed.join(','));
