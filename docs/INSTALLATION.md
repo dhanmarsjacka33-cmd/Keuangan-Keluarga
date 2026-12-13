@@ -20,6 +20,10 @@ Aplikasi dibagi menjadi dua deployment: GitHub Pages untuk tampilan dan Google A
 8. Deploy dan salin URL berakhiran `/exec`. Jangan menaruh URL spreadsheet atau kredensial lain di frontend.
 9. Setelah mengubah file GAS, buat versi deployment baru atau edit deployment yang sudah ada agar perubahan backend aktif.
 
+### Otorisasi akun Google pertama kali
+
+Jika halaman GitHub Pages tidak bisa mengotorisasi Google dari iframe, buka URL GAS `/exec` langsung di tab baru. Pada halaman **Keuangan Keluarga — koneksi backend**, tekan **Periksa akses akun Google** dan selesaikan layar izin Google. Setelah berhasil, kembali ke GitHub Pages dan muat ulang. Ulangi menggunakan akun pasangan saat menguji akun pasangan.
+
 ## B. Siapkan frontend GitHub Pages
 
 1. Pastikan file `index.html` berada di root repository bersama folder `assets/`.
