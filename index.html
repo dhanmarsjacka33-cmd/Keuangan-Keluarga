@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153d35">
+  <meta name="description" content="Dashboard keuangan keluarga.">
+  <title>Keuangan Keluarga</title>
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">KK</div>
+        <div>
+          <p class="eyebrow">RUANG KEUANGAN</p>
+          <h1>Keuangan Keluarga</h1>
+          <p id="profile" class="muted">Memeriksa akun Google...</p>
+        </div>
+      </div>
+      <button id="refresh" class="button button-quiet" type="button" disabled>Perbarui</button>
+    </header>
+
+    <section class="connection-banner" aria-live="polite">
+      <span id="connection-dot" class="connection-dot"></span>
+      <div class="connection-copy">
+        <strong id="connection-title">Menghubungkan ke backend</strong>
+        <p id="connection-text">Memeriksa koneksi Google Apps Script.</p>
+      </div>
+      <a id="backend-link" href="#" target="_blank" rel="noopener" hidden>Buka GAS</a>
+    </section>
+
+    <main>
+      <section class="wealth-card">
+        <div>
+          <p class="eyebrow light">KAS KELUARGA · TOTAL KEKAYAAN</p>
+          <h2 id="wealth">Rp0</h2>
+          <p class="wealth-note">Dompet Suami + Dompet Istri + Tabungan + Modal Dagang</p>
+        </div>
+        <div class="wealth-symbol" aria-hidden="true">↗</div>
+      </section>
+
+      <section class="metric-grid" aria-label="Ringkasan bulan ini">
+        <article class="metric-card">
+          <span class="metric-icon income-icon">↓</span>
+          <p>Pemasukan bulan ini</p>
+          <strong id="income">Rp0</strong>
+        </article>
+        <article class="metric-card">
+          <span class="metric-icon expense-icon">↑</span>
+          <p>Pengeluaran bulan ini</p>
+          <strong id="expense">Rp0</strong>
+        </article>
+      </section>
+
+      <section class="content-section">
+        <div class="section-heading">
+          <div><p class="eyebrow">POSISI UANG</p><h2>Saldo setiap akun</h2></div>
+        </div>
+        <div id="accounts" class="account-grid">
+          <p class="empty-state">Menunggu data dari backend...</p>
+        </div>
+      </section>
+
+      <section class="two-column">
+        <section class="panel">
+          <div class="section-heading">
+            <div><p class="eyebrow">CATAT AKTIVITAS</p><h2>Transaksi baru</h2></div>
+          </div>
+          <form id="tx-form">
+            <label>Jenis transaksi
+              <select id="type">
+                <option value="INCOME">Pemasukan</option>
+                <option value="EXPENSE">Pengeluaran</option>
+                <option value="TRANSFER">Transfer antar akun</option>
+              </select>
+            </label>
+            <label>Nominal (Rp)
+              <input id="amount" type="number" min="1" step="1" inputmode="numeric" required placeholder="Contoh: 150000">
+            </label>
+            <label>Tanggal
+              <input id="date" type="date" required>
+            </label>
+            <div id="from-wrap">
+              <label>Uang berasal dari
+                <select id="from"></select>
+              </label>
+            </div>
+            <div id="to-wrap">
+              <label>Uang masuk ke
+                <select id="to"></select>
+              </label>
+            </div>
+            <div id="category-wrap">
+              <label>Kategori
+                <select id="category"></select>
+              </label>
+            </div>
+            <label>Keterangan
+              <input id="description" type="text" maxlength="500" placeholder="Opsional">
+            </label>
+            <button id="save" class="button button-primary" type="submit" disabled>Simpan transaksi</button>
+            <p id="tx-message" class="form-message" role="status"></p>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <div><p class="eyebrow">RENCANA KELUARGA</p><h2>Tujuan tabungan</h2></div>
+          </div>
+          <form id="goal-form">
+            <label>Nama tujuan
+              <input id="goal-name" type="text" maxlength="100" required placeholder="Contoh: Dana Darurat">
+            </label>
+            <label>Target (Rp)
+              <input id="goal-target" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+            </label>
+            <label>Tanggal target
+              <input id="goal-date" type="date">
+            </label>
+            <button id="goal-save" class="button button-secondary" type="submit" disabled>Buat tujuan tabungan</button>
+            <p id="goal-message" class="form-message" role="status"></p>
+          </form>
+          <div id="goals" class="goal-list">
+            <p class="empty-state">Belum ada data tabungan.</p>
+          </div>
+        </section>
+      </section>
+
+      <section class="content-section history-section">
+        <div class="section-heading">
+          <div><p class="eyebrow">CATATAN TERBARU</p><h2>Riwayat transaksi</h2></div>
+        </div>
+        <div id="history" class="history-list"><p class="empty-state">Belum ada transaksi.</p></div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Transfer internal hanya memindahkan uang antar akun, bukan pemasukan atau pengeluaran.</p>
+      <p>Data transaksi diproses oleh Google Apps Script dan disimpan di Google Sheets.</p>
+    </footer>
+  </div>
+
+  <iframe id="gas-bridge" title="Koneksi backend Keuangan Keluarga" aria-hidden="true" tabindex="-1"></iframe>
+  <script src="./assets/config.js"></script>
+  <script src="./assets/app.js"></script>
+</body>
+</html>
