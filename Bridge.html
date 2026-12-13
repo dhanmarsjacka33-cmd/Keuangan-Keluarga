@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body{font-family:Arial,sans-serif;color:#24352f;padding:18px;font-size:14px}
+  </style>
+</head>
+<body>
+  <p>Jembatan backend Keuangan Keluarga aktif. Buka aplikasi melalui GitHub Pages.</p>
+  <script>
+    (function () {
+      'use strict';
+      var namespace = 'KEUANGAN_KELUARGA';
+      var allowedOrigins = <?!= JSON.stringify(frontendOrigins) ?>;
+      var allowedMethods = ['getBootstrapData', 'createTransaction', 'createSavingGoal'];
+
+      function reply(target, origin, message) {
+        target.postMessage(message, origin);
+      }
+
+      window.addEventListener('message', function (event) {
+        if (event.source !== window.parent) return;
+        if (allowedOrigins.indexOf(event.origin) === -1) return;
+
+        var message = event.data;
+        if (!message || message.namespace !== namespace) return;
+
+        if (message.type === 'HELLO') {
+          reply(event.source, event.origin, {
+            namespace: namespace,
+            type: 'READY',
+            protocol: 1
+          });
+          return;
+        }
+
+        if (message.type !== 'REQUEST') return;
+
+        var requestId = typeof message.id === 'string' ? message.id.slice(0, 100) : '';
+        var method = String(message.method || '');
+        if (!requestId) return;
+
+        function sendError(text) {
+          reply(event.source, event.origin, {
+            namespace: namespace,
+            type: 'RESPONSE',
+            id: requestId,
+            ok: false,
+            error: String(text || 'Permintaan tidak dapat diproses.')
+          });
+        }
+
+        if (allowedMethods.indexOf(method) === -1) {
+          sendError('Aksi backend tidak diizinkan.');
+          return;
+        }
+
+        google.script.run
+          .withSuccessHandler(function (result) {
+            reply(event.source, event.origin, {
+              namespace: namespace,
+              type: 'RESPONSE',
+              id: requestId,
+              ok: true,
+              result: result
+            });
+          })
+          .withFailureHandler(function (error) {
+            sendError(error && error.message ? error.message : String(error));
+          })
+          .rpc(method, message.payload || {});
+      });
+    })();
+  </script>
+</body>
+</html>
