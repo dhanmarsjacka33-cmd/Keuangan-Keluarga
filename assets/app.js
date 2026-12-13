@@ -248,7 +248,7 @@
     byId('goal-save').disabled = true;
     byId('refresh').disabled = true;
   } else {
-    byId('backend-link').href = backendUrl;
+    byId('backend-link').href = backendUrl + (backendUrl.indexOf('?') === -1 ? '?setup=1' : '&setup=1');
     byId('backend-link').hidden = false;
     frame.addEventListener('load', sendHello);
     frame.src = backendUrl;
