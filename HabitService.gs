@@ -21,7 +21,6 @@ function getHabitData(payload) {
   if (!ownProfile) throw new Error('Profil pengguna belum terdaftar di tabel USERS. Hubungi admin keluarga.');
 
   const partnerProfile = activeUsers.find(r => String(r.email || '').toLowerCase() !== user.email) || null;
-  const partnerEmail = partnerProfile ? String(partnerProfile.email || '').toLowerCase() : '';
   const partnerName = partnerProfile ? String(partnerProfile.display_name || 'Pasangan') : 'Pasangan';
 
   const allHabits = getTableObjects_('HABITS').filter(isActiveRow_);
@@ -32,10 +31,11 @@ function getHabitData(payload) {
   const visibleIds = {};
   visibleHabits.forEach(h => { visibleIds[String(h.habit_id)] = true; });
 
-  const visibleLogs = getTableObjects_('HABIT_LOGS').filter(log =>
-    visibleIds[String(log.habit_id)] && String(log.owner_email || '').toLowerCase() ===
-      String(visibleHabits.find(h => String(h.habit_id) === String(log.habit_id)).owner_email || '').toLowerCase()
-  );
+  const visibleLogs = getTableObjects_('HABIT_LOGS').filter(log => {
+    if (!visibleIds[String(log.habit_id)] || !String(log.habit_date || '').trim()) return false;
+    const ownerHabit = visibleHabits.find(h => String(h.habit_id) === String(log.habit_id));
+    return ownerHabit && String(log.owner_email || '').toLowerCase() === String(ownerHabit.owner_email || '').toLowerCase();
+  });
   const logMap = {};
   visibleLogs.forEach(log => {
     logMap[String(log.habit_id) + '|' + normalizeHabitDate_(log.habit_date)] = log;
@@ -184,7 +184,8 @@ function setHabitCompletion(payload) {
     }
 
     const existing = getTableObjects_('HABIT_LOGS').find(log =>
-      String(log.habit_id) === habitId && normalizeHabitDate_(log.habit_date) === date
+      String(log.habit_id) === habitId && normalizeHabitDate_(log.habit_date) === date &&
+      String(log.owner_email || '').toLowerCase() === user.email
     );
     const now = new Date();
     if (existing) {
