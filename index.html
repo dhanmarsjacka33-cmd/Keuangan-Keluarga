@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#153d35">
   <meta name="description" content="Catat, telusuri, dan kelola keuangan keluarga.">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261214-3">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261214-4-habit">
 </head>
 <body>
   <div class="app-shell">
@@ -31,7 +31,12 @@
       <a id="backend-link" href="#" target="_blank" rel="noopener" hidden>Buka GAS</a>
     </section>
 
-    <main class="main-layout">
+    <nav class="view-nav" aria-label="Menu utama">
+      <button type="button" class="view-nav-button is-active" data-view="finance" aria-pressed="true">💰 Keuangan</button>
+      <button type="button" class="view-nav-button" data-view="habits" aria-pressed="false">🌱 Habit Keluarga</button>
+    </nav>
+
+    <main id="finance-view" class="main-layout view-panel">
       <section class="quick-panel panel" aria-labelledby="quick-title">
         <div class="quick-heading">
           <div>
@@ -205,11 +210,107 @@
       </div>
     </main>
 
-    <footer><p>Transfer internal hanya memindahkan uang antar akun, bukan pemasukan atau pengeluaran.</p></footer>
+    <main id="habit-view" class="habit-view view-panel" hidden>
+      <section class="habit-hero">
+        <div class="habit-hero-copy">
+          <p class="eyebrow light">TUMBUH BERSAMA</p>
+          <h2>Habit Keluarga</h2>
+          <p>Kebiasaan kecil yang dilakukan konsisten akan membawa perubahan besar.</p>
+        </div>
+        <div class="habit-date-control">
+          <label for="habit-date">Tanggal aktivitas
+            <input id="habit-date" type="date">
+          </label>
+          <button id="habit-refresh" class="button button-secondary" type="button">Perbarui</button>
+        </div>
+      </section>
+
+      <p id="habit-message" class="form-message" role="status" aria-live="polite"></p>
+
+      <section class="habit-summary-grid" aria-label="Ringkasan kebiasaan">
+        <article class="habit-summary-card">
+          <div class="habit-summary-top"><span class="habit-avatar">S</span><div><strong id="habit-own-name">Kebiasaan saya</strong><small>Target pada tanggal terpilih</small></div></div>
+          <strong class="habit-ratio" id="habit-own-ratio">0/0</strong>
+          <div class="habit-progress"><span id="habit-own-progress" style="width:0%"></span></div>
+          <p>Progres 7 hari: <b id="habit-own-week">0%</b></p>
+        </article>
+        <article class="habit-summary-card">
+          <div class="habit-summary-top"><span class="habit-avatar partner-avatar">P</span><div><strong id="habit-partner-name">Kebiasaan pasangan</strong><small>Target yang dibagikan</small></div></div>
+          <strong class="habit-ratio" id="habit-partner-ratio">0/0</strong>
+          <div class="habit-progress partner-progress"><span id="habit-partner-progress" style="width:0%"></span></div>
+          <p>Progres 7 hari: <b id="habit-partner-week">0%</b></p>
+        </article>
+      </section>
+
+      <div class="habit-columns">
+        <section class="panel habit-panel">
+          <div class="section-heading">
+            <div><p class="eyebrow">TARGET PRIBADI</p><h2>Kebiasaan saya</h2><p class="section-hint">Hanya Anda yang dapat menandai dan mengubah kebiasaan sendiri.</p></div>
+          </div>
+          <div id="habit-own-list" class="habit-list"><p class="empty-state">Memuat kebiasaan...</p></div>
+
+          <details id="habit-create" class="habit-create">
+            <summary id="habit-form-title">＋ Tambah kebiasaan</summary>
+            <form id="habit-form" class="habit-form">
+              <input id="habit-id" type="hidden">
+              <label for="habit-name">Nama kebiasaan
+                <input id="habit-name" type="text" maxlength="80" required placeholder="Contoh: Membaca 10 halaman">
+              </label>
+              <label for="habit-description">Target atau keterangan (opsional)
+                <input id="habit-description" type="text" maxlength="300" placeholder="Contoh: membaca buku sebelum tidur">
+              </label>
+              <label for="habit-category">Kategori
+                <select id="habit-category">
+                  <option value="SPIRITUAL">Ibadah & spiritual</option>
+                  <option value="HEALTH">Kesehatan</option>
+                  <option value="GROWTH">Pengembangan diri</option>
+                  <option value="FAMILY">Keluarga</option>
+                  <option value="HOME">Rumah tangga</option>
+                  <option value="OTHER">Lainnya</option>
+                </select>
+              </label>
+              <fieldset class="habit-days">
+                <legend>Jadwal kebiasaan</legend>
+                <div class="weekday-picker">
+                  <label><input type="checkbox" name="habit-day" value="1" checked><span>Sen</span></label>
+                  <label><input type="checkbox" name="habit-day" value="2" checked><span>Sel</span></label>
+                  <label><input type="checkbox" name="habit-day" value="3" checked><span>Rab</span></label>
+                  <label><input type="checkbox" name="habit-day" value="4" checked><span>Kam</span></label>
+                  <label><input type="checkbox" name="habit-day" value="5" checked><span>Jum</span></label>
+                  <label><input type="checkbox" name="habit-day" value="6" checked><span>Sab</span></label>
+                  <label><input type="checkbox" name="habit-day" value="7" checked><span>Min</span></label>
+                </div>
+              </fieldset>
+              <label for="habit-visibility">Siapa yang dapat melihat?
+                <select id="habit-visibility">
+                  <option value="SHARED">Dibagikan kepada pasangan</option>
+                  <option value="PRIVATE">Pribadi — hanya saya</option>
+                </select>
+              </label>
+              <div class="habit-form-actions">
+                <button id="habit-save" class="button button-primary" type="submit">Simpan kebiasaan</button>
+                <button id="habit-cancel-edit" class="button button-quiet" type="button" hidden>Batal edit</button>
+              </div>
+              <p class="habit-form-note">Kebiasaan pribadi dan catatannya tidak ditampilkan kepada pasangan. Data yang diarsipkan tetap tersimpan.</p>
+            </form>
+          </details>
+        </section>
+
+        <section class="panel habit-panel">
+          <div class="section-heading">
+            <div><p class="eyebrow">SALING MENDUKUNG</p><h2 id="habit-shared-heading">Kebiasaan pasangan</h2><p class="section-hint">Hanya target yang dibagikan. Pasangan sendiri yang menandai pencapaiannya.</p></div>
+          </div>
+          <div id="habit-shared-list" class="habit-list"><p class="empty-state">Memuat kebiasaan pasangan...</p></div>
+          <div class="habit-support-note">Belum dicatat bukan berarti gagal. Gunakan progres ini untuk saling menyemangati, bukan membandingkan.</div>
+        </section>
+      </div>
+    </main>
+
+    <footer><p>Transfer internal hanya memindahkan uang antar akun, bukan pemasukan atau pengeluaran. Habit Keluarga disimpan terpisah dari data keuangan.</p></footer>
   </div>
 
   <iframe id="gas-bridge" title="Koneksi backend Keuangan Keluarga" aria-hidden="true" tabindex="-1"></iframe>
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261214-3"></script>
+  <script src="./assets/app.js?v=20261214-4-habit"></script>
 </body>
 </html>
