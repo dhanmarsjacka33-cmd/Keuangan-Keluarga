@@ -7,10 +7,29 @@
   var backendUrlIsValid = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(backendUrl);
   var frame = document.getElementById('gas-bridge');
   var bridgeOrigin = '';
+  var bridgeWindow = null;
+  var bridgeNonce = createBridgeNonce();
   var requestNumber = 0;
   var pending = new Map();
   var readyWaiters = [];
   var data = null;
+
+  function createBridgeNonce() {
+    var bytes = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (var i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    return Array.prototype.map.call(bytes, function (value) {
+      return value.toString(16).padStart(2, '0');
+    }).join('');
+  }
+
+  function withBridgeNonce(url, nonce) {
+    return url + (url.indexOf('?') === -1 ? '?' : '&') +
+      'bridgeNonce=' + encodeURIComponent(nonce);
+  }
 
   function byId(id) { return document.getElementById(id); }
   function escapeHtml(value) {
@@ -40,18 +59,15 @@
       return false;
     }
   }
-  function sendHello() {
-    if (frame && frame.contentWindow) {
-      frame.contentWindow.postMessage({ namespace: NAMESPACE, type: 'HELLO' }, '*');
-    }
-  }
 
   window.addEventListener('message', function (event) {
-    if (!frame || event.source !== frame.contentWindow || !isGoogleBridgeOrigin(event.origin)) return;
+    if (!frame || !isGoogleBridgeOrigin(event.origin)) return;
     var message = event.data;
-    if (!message || message.namespace !== NAMESPACE) return;
+    if (!message || message.namespace !== NAMESPACE || message.nonce !== bridgeNonce) return;
 
     if (message.type === 'READY') {
+      if (bridgeWindow && bridgeWindow !== event.source) return;
+      bridgeWindow = event.source;
       bridgeOrigin = event.origin;
       setConnection('Terhubung ke backend', 'Memeriksa izin akun Google...', 'online');
       readyWaiters.splice(0).forEach(function (waiter) {
@@ -61,7 +77,8 @@
       return;
     }
 
-    if (message.type !== 'RESPONSE' || event.origin !== bridgeOrigin) return;
+    if (message.type !== 'RESPONSE' || event.source !== bridgeWindow ||
+        event.origin !== bridgeOrigin) return;
     var task = pending.get(message.id);
     if (!task) return;
     clearTimeout(task.timer);
@@ -71,15 +88,14 @@
   });
 
   function waitForBridge() {
-    if (bridgeOrigin) return Promise.resolve();
+    if (bridgeWindow) return Promise.resolve();
     return new Promise(function (resolve, reject) {
       var waiter = { resolve: resolve, reject: reject, timer: null };
       waiter.timer = setTimeout(function () {
         readyWaiters = readyWaiters.filter(function (item) { return item !== waiter; });
-        reject(new Error('Jembatan GAS belum merespons. Periksa URL deployment dan autentikasi Google.'));
+        reject(new Error('Jembatan GAS belum mengirim sinyal siap. Pastikan Bridge.html versi terbaru sudah dipasang di Apps Script dan deployment sudah diperbarui.'));
       }, 18000);
       readyWaiters.push(waiter);
-      sendHello();
     });
   }
 
@@ -93,8 +109,9 @@
           reject(new Error('Backend tidak merespons dalam batas waktu. Coba muat ulang halaman.'));
         }, 25000);
         pending.set(id, { resolve: resolve, reject: reject, timer: timer });
-        frame.contentWindow.postMessage({
+        bridgeWindow.postMessage({
           namespace: NAMESPACE,
+          nonce: bridgeNonce,
           type: 'REQUEST',
           id: id,
           method: method,
@@ -160,7 +177,7 @@
     setConnection('Mengambil data keluarga', 'Meminta ringkasan dari Google Apps Script...', '');
     return rpc('getBootstrapData').then(render).catch(function (error) {
       setConnection('Belum dapat memuat data', error.message, 'error');
-      byId('profile').textContent = 'Akun belum terverifikasi';
+      byId('profile').textContent = 'Koneksi backend belum siap';
       byId('save').disabled = true;
       byId('goal-save').disabled = true;
       byId('refresh').disabled = false;
@@ -250,10 +267,9 @@
   } else {
     byId('backend-link').href = backendUrl + (backendUrl.indexOf('?') === -1 ? '?setup=1' : '&setup=1');
     byId('backend-link').hidden = false;
-    frame.addEventListener('load', sendHello);
-    frame.src = backendUrl;
+    frame.src = withBridgeNonce(backendUrl, bridgeNonce);
     byId('date').value = new Date().toLocaleDateString('en-CA');
-    setConnection('Menghubungkan ke Google Apps Script', 'Jika Google meminta izin, selesaikan proses autentikasi lalu muat ulang halaman.', '');
+    setConnection('Menghubungkan ke Google Apps Script', 'Menunggu jembatan backend mengirim sinyal siap...', '');
     loadDashboard().catch(function () {});
   }
 })();
