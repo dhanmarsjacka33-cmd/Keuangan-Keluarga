@@ -8,7 +8,7 @@ Aplikasi keuangan keluarga dengan **GitHub Pages sebagai frontend**, **Google Ap
 - Database: Google Sheets, diakses hanya dari GAS.
 - Komunikasi frontend-backend: jembatan iframe GAS + `postMessage` yang memanggil satu endpoint RPC ber-allowlist. Frontend tidak memakai `fetch()` langsung ke Content Service dan tidak menggunakan JSONP untuk data keuangan.
 - Source control: GitHub.\n- Riwayat transaksi: pencarian dan filter dikerjakan di backend, dengan pagination.
-- Habit Keluarga memakai tabel HABITS dan HABIT_LOGS terpisah dari transaksi. Setiap anggota hanya dapat mengubah kebiasaannya sendiri; pasangan hanya melihat kebiasaan berstatus SHARED.\n- Koreksi dan pembatalan: memakai transaksi pembalik dan jejak audit; baris transaksi asli tidak dihapus.\n- Perlindungan kirim ulang: request_id disimpan di transaksi untuk mencegah duplikasi setelah respons lambat.
+- Habit Keluarga memakai tabel HABITS dan HABIT_LOGS terpisah dari transaksi. Terdapat tiga jenis: pribadi, dibagikan untuk dipantau pasangan, dan kebiasaan bersama. Untuk target bersama, Suami dan Istri mencatat penyelesaian masing-masing pada tanggal yang sama.\n- Koreksi dan pembatalan: memakai transaksi pembalik dan jejak audit; baris transaksi asli tidak dihapus.\n- Perlindungan kirim ulang: request_id disimpan di transaksi untuk mencegah duplikasi setelah respons lambat.
 
 ## Aturan inti
 Kas Keluarga = Dompet Suami + Dompet Istri + seluruh Tabungan + Modal Dagang. Kas Keluarga adalah total kekayaan hasil perhitungan, bukan akun yang dapat dipakai untuk transaksi. Tidak ada Dompet/Uang Bersama.
