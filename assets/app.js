@@ -13,6 +13,8 @@
   var pending = new Map();
   var readyWaiters = [];
   var data = null;
+  var historyExpanded = false;
+  var preferences = readPreferences();
 
   function createBridgeNonce() {
     var bytes = new Uint8Array(16);
@@ -32,6 +34,30 @@
   }
 
   function byId(id) { return document.getElementById(id); }
+  function todayString() {
+    var now = new Date();
+    return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') +
+      '-' + String(now.getDate()).padStart(2, '0');
+  }
+  function readPreferences() {
+    try {
+      var saved = JSON.parse(localStorage.getItem('kk_form_preferences_v1') || '{}');
+      return {
+        type: ['INCOME', 'EXPENSE', 'TRANSFER'].includes(saved.type) ? saved.type : 'EXPENSE',
+        fromAccountId: String(saved.fromAccountId || ''),
+        toAccountId: String(saved.toAccountId || ''),
+        categories: saved.categories && typeof saved.categories === 'object' ? saved.categories : {}
+      };
+    } catch (error) {
+      return { type: 'EXPENSE', fromAccountId: '', toAccountId: '', categories: {} };
+    }
+  }
+  function savePreferences() {
+    preferences.type = byId('type').value;
+    preferences.fromAccountId = byId('from').value;
+    preferences.toAccountId = byId('to').value;
+    try { localStorage.setItem('kk_form_preferences_v1', JSON.stringify(preferences)); } catch (error) {}
+  }
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char];
@@ -121,14 +147,43 @@
     });
   }
 
+  function renderHistory(rows) {
+    var list = rows || [];
+    var visible = historyExpanded ? list : list.slice(0, 5);
+    var labels = {
+      INCOME: 'Pemasukan',
+      EXPENSE: 'Pengeluaran',
+      TRANSFER: 'Transfer',
+      OPENING_BALANCE: 'Saldo awal'
+    };
+    byId('history').innerHTML = visible.map(function (row) {
+      var route = row.fromAccountName || '';
+      if (row.type === 'TRANSFER') route += ' → ';
+      route += row.toAccountName || '';
+      return '<article class="history-item"><div><strong>' +
+        escapeHtml(row.description || labels[row.type] || row.type) +
+        '</strong><small>' + escapeHtml(labels[row.type] || row.type) + ' · ' +
+        escapeHtml(row.date) + (route ? '<br>' + escapeHtml(route) : '') +
+        '</small></div><b>' + money(row.amount) + '</b></article>';
+    }).join('') || '<p class="empty-state">Belum ada transaksi.</p>';
+
+    var toggle = byId('history-toggle');
+    toggle.hidden = list.length <= 5;
+    toggle.textContent = historyExpanded ? 'Tampilkan lebih sedikit' : 'Tampilkan semua (' + list.length + ')';
+  }
+
   function render(dataFromServer) {
     data = dataFromServer;
     var dashboard = data.dashboard || {};
-    byId('profile').textContent = (data.profile.displayName || data.profile.email) + ' · ' + data.profile.email;
+    var profile = data.profile || {};
+    byId('profile').textContent = (profile.displayName || profile.email || 'Pengguna') +
+      (profile.email ? ' · ' + profile.email : '');
     byId('wealth').textContent = money(dashboard.totalWealth);
     byId('income').textContent = money(dashboard.monthIncome);
     byId('expense').textContent = money(dashboard.monthExpense);
 
+    var previousFrom = byId('from').value || preferences.fromAccountId;
+    var previousTo = byId('to').value || preferences.toAccountId;
     var accountTypes = {
       HUSBAND_WALLET: 'Dompet Suami',
       WIFE_WALLET: 'Dompet Istri',
@@ -147,7 +202,23 @@
     }).join('');
     byId('from').innerHTML = options;
     byId('to').innerHTML = options;
+    if ((data.accounts || []).some(function (account) { return account.id === previousFrom; })) {
+      byId('from').value = previousFrom;
+    } else if ((data.accounts || []).length) {
+      byId('from').value = data.accounts[0].id;
+    }
+    if ((data.accounts || []).some(function (account) { return account.id === previousTo; })) {
+      byId('to').value = previousTo;
+    } else if ((data.accounts || []).length > 1) {
+      byId('to').value = data.accounts[1].id;
+    } else if ((data.accounts || []).length) {
+      byId('to').value = data.accounts[0].id;
+    }
+
     updateTransactionFields();
+    if (byId('type').value === 'TRANSFER' && byId('from').value === byId('to').value) {
+      selectDifferentDestination();
+    }
 
     byId('goals').innerHTML = (data.savingGoals || []).map(function (goal) {
       return '<article class="goal-item"><strong>' + escapeHtml(goal.name) +
@@ -155,65 +226,136 @@
         money(goal.targetAmount) + '</small></article>';
     }).join('') || '<p class="empty-state">Belum ada tujuan tabungan.</p>';
 
-    var labels = { INCOME: 'Pemasukan', EXPENSE: 'Pengeluaran', TRANSFER: 'Transfer', OPENING_BALANCE: 'Saldo awal' };
-    byId('history').innerHTML = (data.recentTransactions || []).map(function (row) {
-      var route = row.fromAccountName || '';
-      if (row.type === 'TRANSFER') route += ' → ';
-      route += row.toAccountName || '';
-      return '<article class="history-item"><div><strong>' +
-        escapeHtml(row.description || labels[row.type] || row.type) +
-        '</strong><small>' + escapeHtml(labels[row.type] || row.type) + ' · ' +
-        escapeHtml(row.date) + (route ? '<br>' + escapeHtml(route) : '') +
-        '</small></div><b>' + money(row.amount) + '</b></article>';
-    }).join('') || '<p class="empty-state">Belum ada transaksi.</p>';
-
+    renderHistory(data.recentTransactions || []);
     byId('save').disabled = false;
     byId('goal-save').disabled = false;
     byId('refresh').disabled = false;
-    setConnection('Aplikasi siap digunakan', 'Akun Google terverifikasi oleh backend.', 'online');
+    setConnection('Aplikasi siap digunakan', 'Akun Google terverifikasi dan data keluarga berhasil dimuat.', 'online');
+    savePreferences();
   }
 
-  function loadDashboard() {
-    setConnection('Mengambil data keluarga', 'Meminta ringkasan dari Google Apps Script...', '');
-    return rpc('getBootstrapData').then(render).catch(function (error) {
-      setConnection('Belum dapat memuat data', error.message, 'error');
-      byId('profile').textContent = 'Koneksi backend belum siap';
-      byId('save').disabled = true;
-      byId('goal-save').disabled = true;
-      byId('refresh').disabled = false;
-      throw error;
+  function selectDifferentDestination() {
+    var from = byId('from').value;
+    var to = byId('to');
+    var alternative = Array.prototype.find.call(to.options, function (option) {
+      return option.value && option.value !== from;
+    });
+    if (alternative) to.value = alternative.value;
+  }
+
+  function updateTypeButtons() {
+    var current = byId('type').value;
+    document.querySelectorAll('.type-button').forEach(function (button) {
+      var active = button.getAttribute('data-type') === current;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
   }
 
   function updateTransactionFields() {
     if (!data) return;
     var type = byId('type').value;
+    var categorySelect = byId('category');
+    var oldCategory = categorySelect.value || preferences.categories[type] || '';
     byId('from-wrap').hidden = type === 'INCOME';
     byId('to-wrap').hidden = type === 'EXPENSE';
     byId('category-wrap').hidden = type === 'TRANSFER';
-    byId('category').innerHTML = (data.categories || []).filter(function (category) {
+    byId('from-label').textContent = type === 'TRANSFER' ? 'Pindahkan uang dari' : 'Uang diambil dari';
+    byId('to-label').textContent = type === 'TRANSFER' ? 'Pindahkan uang ke' : 'Uang masuk ke';
+    categorySelect.innerHTML = (data.categories || []).filter(function (category) {
       return category.type === type;
     }).map(function (category) {
       return '<option value="' + escapeHtml(category.id) + '">' + escapeHtml(category.name) + '</option>';
     }).join('');
+    if (Array.prototype.some.call(categorySelect.options, function (option) { return option.value === oldCategory; })) {
+      categorySelect.value = oldCategory;
+    }
+    updateTypeButtons();
+    savePreferences();
   }
 
-  byId('type').addEventListener('change', updateTransactionFields);
-  byId('refresh').addEventListener('click', function () {
-    byId('refresh').disabled = true;
-    loadDashboard().catch(function () {}).finally(function () {
+  function loadDashboard(options) {
+    var opts = options || {};
+    if (!opts.silent) {
+      setConnection('Mengambil data keluarga', 'Memperbarui saldo dan riwayat transaksi...', '');
+      byId('refresh').disabled = true;
+    }
+    return rpc('getBootstrapData').then(render).catch(function (error) {
+      if (!opts.silent) {
+        setConnection('Belum dapat memuat data', error.message, 'error');
+        byId('profile').textContent = 'Koneksi backend bermasalah';
+      }
+      byId('save').disabled = !data;
+      byId('goal-save').disabled = !data;
       byId('refresh').disabled = false;
+      throw error;
     });
+  }
+
+  document.querySelectorAll('.type-button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      byId('type').value = button.getAttribute('data-type');
+      updateTransactionFields();
+      setMessage('tx-message', '', false);
+    });
+  });
+
+  document.querySelectorAll('[data-amount]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      byId('amount').value = button.getAttribute('data-amount');
+      byId('amount').focus();
+    });
+  });
+
+  byId('from').addEventListener('change', function () {
+    if (byId('type').value === 'TRANSFER' && byId('from').value === byId('to').value) {
+      selectDifferentDestination();
+    }
+    savePreferences();
+  });
+  byId('to').addEventListener('change', savePreferences);
+  byId('category').addEventListener('change', function () {
+    preferences.categories[byId('type').value] = byId('category').value;
+    savePreferences();
+  });
+
+  byId('history-toggle').addEventListener('click', function () {
+    historyExpanded = !historyExpanded;
+    renderHistory(data ? data.recentTransactions : []);
+  });
+
+  byId('refresh').addEventListener('click', function () {
+    loadDashboard().catch(function () {});
   });
 
   byId('tx-form').addEventListener('submit', function (event) {
     event.preventDefault();
     if (!data) return;
+
     var type = byId('type').value;
+    var amount = Number(byId('amount').value);
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      setMessage('tx-message', 'Masukkan nominal rupiah yang valid.', true);
+      byId('amount').focus();
+      return;
+    }
+    if ((type === 'EXPENSE' || type === 'TRANSFER') && !byId('from').value) {
+      setMessage('tx-message', 'Pilih akun sumber dana.', true);
+      return;
+    }
+    if ((type === 'INCOME' || type === 'TRANSFER') && !byId('to').value) {
+      setMessage('tx-message', 'Pilih akun tujuan.', true);
+      return;
+    }
+    if (type === 'TRANSFER' && byId('from').value === byId('to').value) {
+      setMessage('tx-message', 'Akun asal dan tujuan harus berbeda.', true);
+      return;
+    }
+
     var payload = {
       type: type,
-      amount: Number(byId('amount').value),
-      date: byId('date').value,
+      amount: amount,
+      date: byId('date').value || todayString(),
       fromAccountId: type === 'INCOME' ? '' : byId('from').value,
       toAccountId: type === 'EXPENSE' ? '' : byId('to').value,
       categoryId: type === 'TRANSFER' ? '' : byId('category').value,
@@ -221,23 +363,34 @@
     };
     var button = byId('save');
     button.disabled = true;
-    button.textContent = 'Menyimpan...';
+    byId('save-label').textContent = 'Menyimpan...';
     setMessage('tx-message', '', false);
+    savePreferences();
+
     rpc('createTransaction', payload).then(function () {
       byId('amount').value = '';
       byId('description').value = '';
-      setMessage('tx-message', 'Transaksi tersimpan.', false);
-      return loadDashboard();
+      byId('date').value = todayString();
+      byId('save-label').textContent = 'Catat transaksi';
+      button.disabled = false;
+      setMessage('tx-message', '✓ Tersimpan. Saldo sedang diperbarui.', false);
+      byId('amount').focus();
+
+      loadDashboard({ silent: true }).then(function () {
+        setMessage('tx-message', '✓ Tersimpan.', false);
+      }).catch(function () {
+        setMessage('tx-message', '✓ Transaksi tersimpan. Saldo belum berhasil diperbarui; tekan Perbarui.', false);
+      });
     }).catch(function (error) {
-      setMessage('tx-message', error.message, true);
-    }).finally(function () {
-      button.textContent = 'Simpan transaksi';
-      button.disabled = !data;
+      byId('save-label').textContent = 'Catat transaksi';
+      button.disabled = false;
+      setMessage('tx-message', error.message || 'Transaksi belum berhasil disimpan.', true);
     });
   });
 
   byId('goal-form').addEventListener('submit', function (event) {
     event.preventDefault();
+    if (!data) return;
     var button = byId('goal-save');
     button.disabled = true;
     button.textContent = 'Membuat...';
@@ -248,13 +401,16 @@
       targetDate: byId('goal-date').value
     }).then(function () {
       byId('goal-form').reset();
-      setMessage('goal-message', 'Tujuan tabungan dibuat. Pindahkan dana melalui transaksi transfer.', false);
-      return loadDashboard();
+      button.textContent = 'Buat tujuan';
+      button.disabled = false;
+      setMessage('goal-message', '✓ Tujuan tabungan berhasil dibuat.', false);
+      loadDashboard({ silent: true }).catch(function () {
+        setMessage('goal-message', '✓ Tujuan tersimpan. Tekan Perbarui untuk memuat saldo terbaru.', false);
+      });
     }).catch(function (error) {
-      setMessage('goal-message', error.message, true);
-    }).finally(function () {
-      button.textContent = 'Buat tujuan tabungan';
-      button.disabled = !data;
+      button.textContent = 'Buat tujuan';
+      button.disabled = false;
+      setMessage('goal-message', error.message || 'Tujuan belum berhasil dibuat.', true);
     });
   });
 
@@ -267,8 +423,10 @@
   } else {
     byId('backend-link').href = backendUrl + (backendUrl.indexOf('?') === -1 ? '?setup=1' : '&setup=1');
     byId('backend-link').hidden = false;
+    byId('type').value = preferences.type;
+    byId('date').value = todayString();
+    updateTypeButtons();
     frame.src = withBridgeNonce(backendUrl, bridgeNonce);
-    byId('date').value = new Date().toLocaleDateString('en-CA');
     setConnection('Menghubungkan ke Google Apps Script', 'Menunggu jembatan backend mengirim sinyal siap...', '');
     loadDashboard().catch(function () {});
   }
