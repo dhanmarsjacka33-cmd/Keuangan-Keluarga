@@ -23,7 +23,7 @@
       'use strict';
       var namespace = 'KEUANGAN_KELUARGA';
       var allowedOrigins = <?!= JSON.stringify(frontendOrigins) ?>;
-      var allowedMethods = ['getBootstrapData', 'createTransaction', 'createSavingGoal', 'getTransactionHistory', 'cancelTransaction', 'correctTransaction'];
+      var allowedMethods = ['getBootstrapData', 'createTransaction', 'createSavingGoal', 'getTransactionHistory', 'cancelTransaction', 'correctTransaction', 'getHabitData', 'saveHabit', 'setHabitCompletion', 'archiveHabit'];
       var showSetupHelp = <?!= JSON.stringify(isSetupPage) ?>;
       var expectedNonce = <?!= JSON.stringify(bridgeNonce) ?>;
       var help = document.getElementById('standalone-help');
