@@ -299,6 +299,10 @@ function buildReversalRecord_(original,user,requestId,reason) {
   if(!reversalType||(!from&&!to)) throw new Error('Data transaksi tidak lengkap sehingga tidak dapat dibalik.');
   const note=String(reason||'').trim().slice(0,300);
   const oldText=String(original.description||type);
+  const isCorrection=note==='Koreksi transaksi';
+  const prefix=type==='TRANSFER'
+    ? (isCorrection?'Pembalikan koreksi transfer: ':'Pembatalan transfer: ')
+    : (isCorrection?'Pembalikan koreksi: ':'Pembatalan: ');
   return {
     transaction_id:Utilities.getUuid(),
     transaction_date:parseDate_(formatDate_(new Date())),
@@ -307,7 +311,7 @@ function buildReversalRecord_(original,user,requestId,reason) {
     from_account_id:from,
     to_account_id:to,
     category_id:'',
-    description:(type==='TRANSFER'?'Pembalikan transfer: ':'Pembatalan: ')+oldText+(note?' · '+note:''),
+    description:prefix+oldText+(note&&!isCorrection?' · '+note:''),
     created_by:user.email,
     created_at:new Date(),
     reversal_of:String(original.transaction_id),
