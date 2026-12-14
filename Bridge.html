@@ -25,31 +25,36 @@
       var allowedOrigins = <?!= JSON.stringify(frontendOrigins) ?>;
       var allowedMethods = ['getBootstrapData', 'createTransaction', 'createSavingGoal'];
       var showSetupHelp = <?!= JSON.stringify(isSetupPage) ?>;
+      var expectedNonce = <?!= JSON.stringify(bridgeNonce) ?>;
       var help = document.getElementById('standalone-help');
       var status = document.getElementById('status');
 
       if (showSetupHelp) help.hidden = false;
 
-      function reply(target, origin, message) {
-        target.postMessage(message, origin);
+      // HtmlService may place this page in a nested Google-controlled iframe.
+      // Communicate with the actual GitHub Pages window, not window.parent.
+      function reply(origin, message) {
+        var outgoing = Object.assign({
+          namespace: namespace,
+          nonce: expectedNonce
+        }, message);
+        window.top.postMessage(outgoing, origin);
+      }
+
+      function announceReady() {
+        if (!expectedNonce) return;
+        allowedOrigins.forEach(function (origin) {
+          reply(origin, { type: 'READY', protocol: 1 });
+        });
       }
 
       window.addEventListener('message', function (event) {
-        if (event.source !== window.parent) return;
+        if (event.source !== window.top) return;
         if (allowedOrigins.indexOf(event.origin) === -1) return;
 
         var message = event.data;
         if (!message || message.namespace !== namespace) return;
-
-        if (message.type === 'HELLO') {
-          reply(event.source, event.origin, {
-            namespace: namespace,
-            type: 'READY',
-            protocol: 1
-          });
-          return;
-        }
-
+        if (!expectedNonce || message.nonce !== expectedNonce) return;
         if (message.type !== 'REQUEST') return;
 
         var requestId = typeof message.id === 'string' ? message.id.slice(0, 100) : '';
@@ -57,8 +62,7 @@
         if (!requestId) return;
 
         function sendError(text) {
-          reply(event.source, event.origin, {
-            namespace: namespace,
+          reply(event.origin, {
             type: 'RESPONSE',
             id: requestId,
             ok: false,
@@ -73,8 +77,7 @@
 
         google.script.run
           .withSuccessHandler(function (result) {
-            reply(event.source, event.origin, {
-              namespace: namespace,
+            reply(event.origin, {
               type: 'RESPONSE',
               id: requestId,
               ok: true,
@@ -86,6 +89,8 @@
           })
           .rpc(method, message.payload || {});
       });
+
+      announceReady();
 
       if (showSetupHelp) {
         document.getElementById('authorize').addEventListener('click', function () {
