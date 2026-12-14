@@ -85,6 +85,20 @@
 
   function clearRequestId(key) { delete requestAttempts[key]; }
 
+  function setTransactionFormBusy(busy) {
+    byId('amount').disabled = busy;
+    byId('from').disabled = busy;
+    byId('to').disabled = busy;
+    byId('category').disabled = busy;
+    byId('date').disabled = busy;
+    byId('description').disabled = busy;
+    byId('save').disabled = busy || !data;
+    byId('cancel-edit').disabled = busy;
+    document.querySelectorAll('.type-button').forEach(function (button) {
+      button.disabled = busy || Boolean(editingTransactionId);
+    });
+  }
+
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char];
@@ -410,6 +424,7 @@
     byId('quick-title').textContent = 'Koreksi transaksi';
     byId('save-label').textContent = 'Simpan koreksi';
     byId('cancel-edit').hidden = false;
+    document.querySelectorAll('.type-button').forEach(function (button) { button.disabled = true; });
 
     byId('type').value = row.type;
     if (row.type !== 'INCOME') byId('from').value = row.fromAccountId;
@@ -431,6 +446,7 @@
     byId('quick-title').textContent = 'Catat transaksi';
     byId('save-label').textContent = 'Catat transaksi';
     byId('cancel-edit').hidden = true;
+    document.querySelectorAll('.type-button').forEach(function (button) { button.disabled = false; });
     byId('amount').value = '';
     byId('description').value = '';
     byId('date').value = todayString();
@@ -531,7 +547,7 @@
     if (editingTransactionId) payload.transactionId = editingTransactionId;
 
     var button = byId('save');
-    button.disabled = true;
+    setTransactionFormBusy(true);
     byId('save-label').textContent = editingTransactionId ? 'Menyimpan koreksi...' : 'Menyimpan...';
     setMessage('tx-message', '', false);
     savePreferences();
@@ -546,15 +562,16 @@
         byId('description').value = '';
         byId('date').value = todayString();
       }
+      historyPage = 1;
       byId('save-label').textContent = 'Catat transaksi';
-      button.disabled = false;
+      setTransactionFormBusy(false);
       byId('amount').focus();
       refreshAfterLedgerChange(wasCorrection ?
         '✓ Koreksi tersimpan. Transaksi lama tetap tercatat dengan jejak pembalik.' :
         '✓ Tersimpan. Saldo dan riwayat sedang diperbarui.');
     }).catch(function (error) {
       byId('save-label').textContent = editingTransactionId ? 'Simpan koreksi' : 'Catat transaksi';
-      button.disabled = false;
+      setTransactionFormBusy(false);
       setMessage('tx-message', error.message || 'Transaksi belum berhasil disimpan.', true);
     });
   });
