@@ -4,7 +4,9 @@ const TABLE_SCHEMAS = Object.freeze({
   CATEGORIES: ['category_id','category_type','category_name','is_active','created_at'],
   SAVING_GOALS: ['goal_id','goal_name','target_amount','target_date','account_id','is_active','created_by','created_at'],
   TRANSACTIONS: ['transaction_id','transaction_date','transaction_type','amount','from_account_id','to_account_id','category_id','description','created_by','created_at','reversal_of','status','request_id'],
-  AUDIT_LOGS: ['log_id','entity_type','entity_id','action','actor_email','created_at','details_json']
+  AUDIT_LOGS: ['log_id','entity_type','entity_id','action','actor_email','created_at','details_json'],
+  HABITS: ['habit_id','owner_email','name','description','category','frequency_days','visibility','is_active','created_at','updated_at','archived_at','request_id'],
+  HABIT_LOGS: ['log_id','habit_id','habit_date','owner_email','status','note','completed_at','updated_at']
 });
 
 function initializeDatabase() {
@@ -59,8 +61,16 @@ function upsertUser_(email,name,role) {
   appendObject_('USERS',{user_id:Utilities.getUuid(),email,display_name:name,role,is_active:true,created_at:new Date()});
 }
 function getTableSheet_(name) {
-  const sh=getDatabase_().getSheetByName(name);
-  if(!sh) throw new Error('Tabel tidak ditemukan: '+name);
+  const ss=getDatabase_();
+  let sh=ss.getSheetByName(name);
+  if(!sh) {
+    const schema=TABLE_SCHEMAS[name];
+    if(!schema) throw new Error('Tabel tidak ditemukan: '+name);
+    sh=ss.insertSheet(name);
+    sh.getRange(1,1,1,schema.length).setValues([schema])
+      .setFontWeight('bold').setBackground('#173C35').setFontColor('#FFFFFF');
+    sh.setFrozenRows(1);
+  }
   ensureTableColumns_(sh,name);
   return sh;
 }
