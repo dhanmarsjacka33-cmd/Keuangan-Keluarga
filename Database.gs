@@ -3,7 +3,7 @@ const TABLE_SCHEMAS = Object.freeze({
   ACCOUNTS: ['account_id','account_type','account_name','goal_id','is_active','created_by','created_at'],
   CATEGORIES: ['category_id','category_type','category_name','is_active','created_at'],
   SAVING_GOALS: ['goal_id','goal_name','target_amount','target_date','account_id','is_active','created_by','created_at'],
-  TRANSACTIONS: ['transaction_id','transaction_date','transaction_type','amount','from_account_id','to_account_id','category_id','description','created_by','created_at','reversal_of','status'],
+  TRANSACTIONS: ['transaction_id','transaction_date','transaction_type','amount','from_account_id','to_account_id','category_id','description','created_by','created_at','reversal_of','status','request_id'],
   AUDIT_LOGS: ['log_id','entity_type','entity_id','action','actor_email','created_at','details_json']
 });
 
@@ -61,7 +61,24 @@ function upsertUser_(email,name,role) {
 function getTableSheet_(name) {
   const sh=getDatabase_().getSheetByName(name);
   if(!sh) throw new Error('Tabel tidak ditemukan: '+name);
+  ensureTableColumns_(sh,name);
   return sh;
+}
+
+/**
+ * Add newly introduced columns at the end of an existing table.
+ * This migration is additive only: existing columns, rows, and values are preserved.
+ */
+function ensureTableColumns_(sheet,name) {
+  const schema=TABLE_SCHEMAS[name];
+  if(!schema) return;
+  const width=Math.max(sheet.getLastColumn(),1);
+  const existing=sheet.getRange(1,1,1,width).getValues()[0].map(v=>String(v||''));
+  const missing=schema.filter(column=>!existing.includes(column));
+  if(!missing.length) return;
+  const start=width+1;
+  sheet.getRange(1,start,1,missing.length).setValues([missing])
+    .setFontWeight('bold').setBackground('#173C35').setFontColor('#FFFFFF');
 }
 function getTableObjects_(name) {
   const values=getTableSheet_(name).getDataRange().getValues();
@@ -72,8 +89,15 @@ function getTableObjects_(name) {
   });
 }
 function appendObject_(name,obj) {
+  appendObjects_(name,[obj]);
+}
+function appendObjects_(name,objects) {
+  if(!objects || !objects.length) return;
   const headers=TABLE_SCHEMAS[name];
-  getTableSheet_(name).appendRow(headers.map(h=>Object.prototype.hasOwnProperty.call(obj,h)?obj[h]:''));
+  const sheet=getTableSheet_(name);
+  const rows=objects.map(obj=>headers.map(h=>Object.prototype.hasOwnProperty.call(obj,h)?obj[h]:''));
+  const start=sheet.getLastRow()+1;
+  sheet.getRange(start,1,rows.length,headers.length).setValues(rows);
 }
 function writeAuditLog_(entity,id,action,details,actor) {
   appendObject_('AUDIT_LOGS',{log_id:Utilities.getUuid(),entity_type:entity,entity_id:id,action,actor_email:actor,created_at:new Date(),details_json:JSON.stringify(details||{})});
