@@ -72,11 +72,12 @@ function getTableSheet_(name) {
 function ensureTableColumns_(sheet,name) {
   const schema=TABLE_SCHEMAS[name];
   if(!schema) return;
-  const width=Math.max(sheet.getLastColumn(),1);
+  const width=Math.max(sheet.getLastColumn(),schema.length,1);
   const existing=sheet.getRange(1,1,1,width).getValues()[0].map(v=>String(v||''));
+  const lastHeader=existing.reduce((last,value,index)=>value?index+1:last,0);
   const missing=schema.filter(column=>!existing.includes(column));
   if(!missing.length) return;
-  const start=width+1;
+  const start=lastHeader+1;
   sheet.getRange(1,start,1,missing.length).setValues([missing])
     .setFontWeight('bold').setBackground('#173C35').setFontColor('#FFFFFF');
 }
