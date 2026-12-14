@@ -23,3 +23,19 @@ Gunakan data dummy, bukan saldo keluarga sebenarnya.
 7. Uji transaksi bersamaan, audit log, akses langsung spreadsheet, serta backup dan pemulihan.
 
 Status: kode fondasi dan bridge belum diverifikasi melalui deployment serta uji nyata di Apps Script. Jangan gunakan data sungguhan sebelum seluruh pengujian selesai.
+
+
+## Riwayat, koreksi, pembatalan, dan perlindungan pengiriman ulang
+
+1. Setelah penerapan backend, pastikan kolom `request_id` muncul sebagai kolom baru di ujung header `TRANSACTIONS`. Kolom lama dan seluruh baris transaksi harus tetap utuh.
+2. Buka riwayat transaksi tanpa filter. Pastikan jumlah halaman dan jumlah transaksi sesuai dengan data di `TRANSACTIONS`.
+3. Cari berdasarkan keterangan, akun, kategori, dan email/nama pencatat. Coba filter tanggal, jenis, akun, serta kategori secara terpisah dan bersamaan.
+4. Coba buat transaksi biasa dengan nominal yang valid. Pastikan satu baris masuk ke `TRANSACTIONS` dan saldo berubah satu kali.
+5. Tekan simpan satu kali lalu ulangi permintaan dengan `request_id` yang sama. Pastikan tidak tercipta transaksi kedua.
+6. Koreksi satu transaksi uji. Pastikan baris lama tetap ada, satu transaksi pembalik dan satu transaksi pengganti tercatat, saldo mencerminkan transaksi pengganti, dan `AUDIT_LOGS` mencatat tindakan CORRECT.
+7. Batalkan satu transaksi uji. Pastikan baris lama tetap ada, transaksi pembalik tercatat, saldo kembali sesuai, dan `AUDIT_LOGS` mencatat tindakan CANCEL.
+8. Coba koreksi atau batalkan transaksi yang sama untuk kedua kali. Backend harus menolak tindakan kedua.
+9. Pastikan saldo awal tidak memiliki tombol koreksi/batal dari riwayat.
+10. Pastikan transaksi transfer yang dibatalkan menghasilkan transfer pembalik sehingga total kekayaan keluarga tidak berubah.
+11. Pastikan pengeluaran yang dibatalkan menambah kembali saldo akun sumber; pemasukan yang dibatalkan mengurangi kembali saldo akun penerima.
+12. Lakukan pengujian terlebih dahulu pada data dummy atau salinan spreadsheet. Jangan menguji koreksi/pembatalan pertama kali pada transaksi keluarga yang belum diverifikasi.
