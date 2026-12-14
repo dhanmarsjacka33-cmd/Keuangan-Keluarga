@@ -98,7 +98,7 @@ function saveHabit(payload) {
   const name = String(d.name || '').trim();
   const description = String(d.description || '').trim().slice(0, 300);
   const category = String(d.category || 'OTHER').toUpperCase();
-  const visibility = String(d.visibility || 'SHARED').toUpperCase();
+  const visibility = String(d.visibility || 'PRIVATE').toUpperCase();
   const frequencyDays = normalizeHabitDays_(d.frequencyDays);
 
   if (!name || name.length > 80) throw new Error('Nama kebiasaan wajib diisi (maksimal 80 karakter).');
