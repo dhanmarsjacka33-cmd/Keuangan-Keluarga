@@ -309,6 +309,9 @@
     byId('from-wrap').hidden = type === 'INCOME';
     byId('to-wrap').hidden = type === 'EXPENSE';
     byId('category-wrap').hidden = type === 'TRANSFER';
+    byId('from').required = type !== 'INCOME';
+    byId('to').required = type !== 'EXPENSE';
+    byId('category').required = type !== 'TRANSFER';
     byId('from-label').textContent = type === 'TRANSFER' ? 'Pindahkan uang dari' : 'Uang diambil dari';
     byId('to-label').textContent = type === 'TRANSFER' ? 'Pindahkan uang ke' : 'Uang masuk ke';
     categorySelect.innerHTML = (data.categories || []).filter(function (category) {
