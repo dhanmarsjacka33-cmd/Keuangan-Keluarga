@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#153d35">
   <meta name="description" content="Catat, telusuri, dan kelola keuangan keluarga.">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261214-4-habit">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261214-5-joint">
 </head>
 <body>
   <div class="app-shell">
@@ -240,6 +240,12 @@
           <div class="habit-progress partner-progress"><span id="habit-partner-progress" style="width:0%"></span></div>
           <p>Progres 7 hari: <b id="habit-partner-week">0%</b></p>
         </article>
+        <article class="habit-summary-card">
+          <div class="habit-summary-top"><span class="habit-avatar family-avatar">♥</span><div><strong>Target bersama</strong><small>Pencapaian Suami dan Istri</small></div></div>
+          <strong class="habit-ratio" id="habit-family-ratio">0/0</strong>
+          <div class="habit-progress family-progress"><span id="habit-family-progress" style="width:0%"></span></div>
+          <p>Progres 7 hari: <b id="habit-family-week">0%</b></p>
+        </article>
       </section>
 
       <div class="habit-columns">
@@ -258,6 +264,12 @@
               </label>
               <label for="habit-description">Target atau keterangan (opsional)
                 <input id="habit-description" type="text" maxlength="300" placeholder="Contoh: membaca buku sebelum tidur">
+              </label>
+              <label for="habit-scope">Jenis kebiasaan
+                <select id="habit-scope">
+                  <option value="PERSONAL">Kebiasaan pribadi</option>
+                  <option value="FAMILY">Kebiasaan bersama Suami dan Istri</option>
+                </select>
               </label>
               <label for="habit-category">Kategori
                 <select id="habit-category">
@@ -281,7 +293,7 @@
                   <label><input type="checkbox" name="habit-day" value="7" checked><span>Min</span></label>
                 </div>
               </fieldset>
-              <label for="habit-visibility">Siapa yang dapat melihat?
+              <label id="habit-visibility-wrap" for="habit-visibility">Siapa yang dapat melihat?
                 <select id="habit-visibility">
                   <option value="PRIVATE">Pribadi — hanya saya</option>
                   <option value="SHARED">Dibagikan kepada pasangan</option>
@@ -291,7 +303,7 @@
                 <button id="habit-save" class="button button-primary" type="submit">Simpan kebiasaan</button>
                 <button id="habit-cancel-edit" class="button button-quiet" type="button" hidden>Batal edit</button>
               </div>
-              <p class="habit-form-note">Kebiasaan Pribadi disembunyikan dari tampilan pasangan di aplikasi. Karena spreadsheet database dibagikan sebagai Editor, pemegang akses spreadsheet tetap dapat melihat data langsung di sana. Data yang diarsipkan tetap tersimpan.</p>
+              <p class="habit-form-note">Untuk kebiasaan bersama, Suami dan Istri masing-masing menandai pencapaiannya. Untuk kebiasaan pribadi, pilih apakah hanya Anda yang melihat atau dibagikan untuk dipantau pasangan. Data arsip tetap tersimpan.</p>
             </form>
           </details>
         </section>
@@ -304,6 +316,14 @@
           <div class="habit-support-note">Belum dicatat bukan berarti gagal. Gunakan progres ini untuk saling menyemangati, bukan membandingkan.</div>
         </section>
       </div>
+
+      <section class="panel habit-panel habit-family-panel">
+        <div class="section-heading">
+          <div><p class="eyebrow">KOMITMEN KELUARGA</p><h2>Kebiasaan bersama</h2><p class="section-hint">Satu target untuk keluarga. Suami dan Istri menandai pencapaiannya masing-masing.</p></div>
+        </div>
+        <div id="habit-family-list" class="habit-family-list"><p class="empty-state">Memuat target bersama...</p></div>
+        <div class="habit-support-note">Status Suami dan Istri dicatat terpisah. Target bersama baru dianggap tercapai oleh keluarga setelah keduanya menyelesaikannya.</div>
+      </section>
     </main>
 
     <footer><p>Transfer internal hanya memindahkan uang antar akun, bukan pemasukan atau pengeluaran. Habit Keluarga disimpan terpisah dari data keuangan.</p></footer>
@@ -311,6 +331,6 @@
 
   <iframe id="gas-bridge" title="Koneksi backend Keuangan Keluarga" aria-hidden="true" tabindex="-1"></iframe>
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261214-4-habit"></script>
+  <script src="./assets/app.js?v=20261214-5-joint"></script>
 </body>
 </html>
