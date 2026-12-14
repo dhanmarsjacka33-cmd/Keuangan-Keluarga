@@ -305,7 +305,9 @@ function buildReversalRecord_(original,user,requestId,reason) {
     : (isCorrection?'Pembalikan koreksi: ':'Pembatalan: ');
   return {
     transaction_id:Utilities.getUuid(),
-    transaction_date:parseDate_(formatDate_(new Date())),
+    transaction_date:isCorrection
+      ? parseDate_(formatDate_(original.transaction_date))
+      : parseDate_(formatDate_(new Date())),
     transaction_type:reversalType,
     amount:Number(original.amount),
     from_account_id:from,
