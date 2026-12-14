@@ -672,7 +672,7 @@
         date: byId('habit-date').value || todayString(),
         done: done
       }).then(function () {
-        setMessage('habit-message', done ? '✓ Pencapaian hari ini dicatat.' : 'Tanda selesai dihapus; riwayat tetap memiliki catatan perubahan.', false);
+        setMessage('habit-message', done ? '✓ Pencapaian hari ini dicatat.' : 'Tanda selesai dibatalkan. Status kembali menjadi belum dicatat.', false);
         return loadHabitData();
       }).catch(function (error) {
         button.disabled = false;
