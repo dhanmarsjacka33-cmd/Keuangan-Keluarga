@@ -599,6 +599,7 @@
     });
   });
 
+  byId('habit-date').max = todayString();
   byId('habit-date').value = todayString();
   byId('habit-date').addEventListener('change', loadHabitData);
   byId('habit-refresh').addEventListener('click', loadHabitData);
