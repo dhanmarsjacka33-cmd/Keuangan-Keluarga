@@ -5,7 +5,7 @@ const TABLE_SCHEMAS = Object.freeze({
   SAVING_GOALS: ['goal_id','goal_name','target_amount','target_date','account_id','is_active','created_by','created_at'],
   TRANSACTIONS: ['transaction_id','transaction_date','transaction_type','amount','from_account_id','to_account_id','category_id','description','created_by','created_at','reversal_of','status','request_id'],
   AUDIT_LOGS: ['log_id','entity_type','entity_id','action','actor_email','created_at','details_json'],
-  HABITS: ['habit_id','owner_email','name','description','category','frequency_days','visibility','is_active','created_at','updated_at','archived_at','request_id'],
+  HABITS: ['habit_id','owner_email','name','description','category','frequency_days','visibility','is_active','created_at','updated_at','archived_at','request_id','habit_scope'],
   HABIT_LOGS: ['log_id','habit_id','habit_date','owner_email','status','note','completed_at','updated_at']
 });
 
