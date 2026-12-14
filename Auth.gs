@@ -37,6 +37,14 @@ function rpc(method, payload) {
       return cancelTransaction(payload || {});
     case 'correctTransaction':
       return correctTransaction(payload || {});
+    case 'getHabitData':
+      return getHabitData(payload || {});
+    case 'saveHabit':
+      return saveHabit(payload || {});
+    case 'setHabitCompletion':
+      return setHabitCompletion(payload || {});
+    case 'archiveHabit':
+      return archiveHabit(payload || {});
     default:
       throw new Error('Aksi backend tidak tersedia.');
   }
