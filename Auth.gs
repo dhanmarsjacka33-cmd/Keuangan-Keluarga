@@ -31,6 +31,12 @@ function rpc(method, payload) {
       return createTransaction(payload || {});
     case 'createSavingGoal':
       return createSavingGoal(payload || {});
+    case 'getTransactionHistory':
+      return getTransactionHistory(payload || {});
+    case 'cancelTransaction':
+      return cancelTransaction(payload || {});
+    case 'correctTransaction':
+      return correctTransaction(payload || {});
     default:
       throw new Error('Aksi backend tidak tersedia.');
   }
