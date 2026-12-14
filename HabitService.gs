@@ -21,33 +21,53 @@ function getHabitData(payload) {
   if (!ownProfile) throw new Error('Profil pengguna belum terdaftar di tabel USERS. Hubungi admin keluarga.');
 
   const partnerProfile = activeUsers.find(r => String(r.email || '').toLowerCase() !== user.email) || null;
+  const partnerEmail = partnerProfile ? String(partnerProfile.email || '').toLowerCase() : '';
   const partnerName = partnerProfile ? String(partnerProfile.display_name || 'Pasangan') : 'Pasangan';
+  const familyMemberEmails = activeUsers.map(r => String(r.email || '').toLowerCase()).filter(Boolean);
 
   const allHabits = getTableObjects_('HABITS').filter(isActiveRow_);
   const visibleHabits = allHabits.filter(h => {
     const owner = String(h.owner_email || '').toLowerCase();
-    return owner === user.email || (owner !== user.email && String(h.visibility || '').toUpperCase() === 'SHARED');
+    const scope = String(h.habit_scope || 'PERSONAL').toUpperCase();
+    return owner === user.email ||
+      scope === 'FAMILY' ||
+      (scope === 'PERSONAL' && owner !== user.email && String(h.visibility || '').toUpperCase() === 'SHARED');
   });
-  const visibleIds = {};
-  visibleHabits.forEach(h => { visibleIds[String(h.habit_id)] = true; });
+  const habitById = {};
+  visibleHabits.forEach(h => { habitById[String(h.habit_id)] = h; });
 
   const visibleLogs = getTableObjects_('HABIT_LOGS').filter(log => {
-    if (!visibleIds[String(log.habit_id)] || !String(log.habit_date || '').trim()) return false;
-    const ownerHabit = visibleHabits.find(h => String(h.habit_id) === String(log.habit_id));
-    return ownerHabit && String(log.owner_email || '').toLowerCase() === String(ownerHabit.owner_email || '').toLowerCase();
+    const habit = habitById[String(log.habit_id)];
+    if (!habit || !String(log.habit_date || '').trim()) return false;
+    const logOwner = String(log.owner_email || '').toLowerCase();
+    const habitOwner = String(habit.owner_email || '').toLowerCase();
+    const scope = String(habit.habit_scope || 'PERSONAL').toUpperCase();
+    return scope === 'FAMILY' ? familyMemberEmails.includes(logOwner) : logOwner === habitOwner;
   });
   const logMap = {};
   visibleLogs.forEach(log => {
-    logMap[String(log.habit_id) + '|' + normalizeHabitDate_(log.habit_date)] = log;
+    const key = String(log.habit_id) + '|' + normalizeHabitDate_(log.habit_date) + '|' +
+      String(log.owner_email || '').toLowerCase();
+    logMap[key] = log;
   });
 
-  const ownHabits = visibleHabits.filter(h => String(h.owner_email || '').toLowerCase() === user.email);
-  const sharedHabits = visibleHabits.filter(h => String(h.owner_email || '').toLowerCase() !== user.email &&
-    String(h.visibility || '').toUpperCase() === 'SHARED');
+  const ownHabits = visibleHabits.filter(h =>
+    String(h.habit_scope || 'PERSONAL').toUpperCase() === 'PERSONAL' &&
+    String(h.owner_email || '').toLowerCase() === user.email
+  );
+  const sharedHabits = visibleHabits.filter(h =>
+    String(h.habit_scope || 'PERSONAL').toUpperCase() === 'PERSONAL' &&
+    String(h.owner_email || '').toLowerCase() !== user.email &&
+    String(h.visibility || '').toUpperCase() === 'SHARED'
+  );
+  const familyHabits = visibleHabits.filter(h =>
+    String(h.habit_scope || 'PERSONAL').toUpperCase() === 'FAMILY'
+  );
 
   function mapHabit(habit, isMine) {
     const id = String(habit.habit_id || '');
-    const log = logMap[id + '|' + date] || null;
+    const owner = String(habit.owner_email || '').toLowerCase();
+    const log = logMap[id + '|' + date + '|' + owner] || null;
     return {
       id,
       name: String(habit.name || ''),
@@ -55,8 +75,9 @@ function getHabitData(payload) {
       category: String(habit.category || 'OTHER'),
       categoryLabel: HABIT_CATEGORY_LABELS_[String(habit.category || 'OTHER')] || 'Lainnya',
       frequencyDays: normalizeHabitDays_(habit.frequency_days),
+      scope: 'PERSONAL',
       visibility: String(habit.visibility || 'SHARED').toUpperCase(),
-      ownerEmail: String(habit.owner_email || '').toLowerCase(),
+      ownerEmail: owner,
       ownerName: isMine ? String(ownProfile.display_name || 'Saya') : partnerName,
       isMine,
       isDone: Boolean(log && String(log.status || '') === 'DONE'),
@@ -64,13 +85,46 @@ function getHabitData(payload) {
     };
   }
 
+  function mapFamilyHabit(habit) {
+    const id = String(habit.habit_id || '');
+    const mineLog = logMap[id + '|' + date + '|' + user.email] || null;
+    const partnerLog = partnerEmail ? (logMap[id + '|' + date + '|' + partnerEmail] || null) : null;
+    return {
+      id,
+      name: String(habit.name || ''),
+      description: String(habit.description || ''),
+      category: String(habit.category || 'OTHER'),
+      categoryLabel: HABIT_CATEGORY_LABELS_[String(habit.category || 'OTHER')] || 'Lainnya',
+      frequencyDays: normalizeHabitDays_(habit.frequency_days),
+      scope: 'FAMILY',
+      visibility: 'SHARED',
+      ownerEmail: String(habit.owner_email || '').toLowerCase(),
+      createdByMe: String(habit.owner_email || '').toLowerCase() === user.email,
+      doneByMe: Boolean(mineLog && String(mineLog.status || '') === 'DONE'),
+      doneByPartner: Boolean(partnerLog && String(partnerLog.status || '') === 'DONE'),
+      myName: String(ownProfile.display_name || 'Saya'),
+      partnerName,
+      partnerExists: Boolean(partnerProfile)
+    };
+  }
+
   const mappedOwn = ownHabits.map(h => mapHabit(h, true));
   const mappedShared = sharedHabits.map(h => mapHabit(h, false));
+  const mappedFamily = familyHabits.map(mapFamilyHabit);
   const weekDates = [];
   for (let i = 6; i >= 0; i--) weekDates.push(addHabitDays_(date, -i));
 
   const ownStats = calculateHabitStats_(ownHabits, visibleLogs, weekDates);
   const partnerStats = calculateHabitStats_(sharedHabits, visibleLogs, weekDates);
+  const familyStats = calculateFamilyHabitStats_(familyHabits, visibleLogs, weekDates, familyMemberEmails);
+  const scheduledFamily = familyHabits.filter(h => isHabitScheduled_(normalizeHabitDays_(h.frequency_days), date));
+  let familyDone = 0;
+  scheduledFamily.forEach(h => {
+    familyMemberEmails.forEach(email => {
+      const log = logMap[String(h.habit_id) + '|' + date + '|' + email];
+      if (log && String(log.status || '') === 'DONE') familyDone += 1;
+    });
+  });
 
   return {
     date,
@@ -81,13 +135,16 @@ function getHabitData(payload) {
     partnerName,
     ownHabits: mappedOwn,
     sharedHabits: mappedShared,
+    familyHabits: mappedFamily,
     today: {
       ownDone: mappedOwn.filter(h => isHabitScheduled_(h.frequencyDays, date) && h.isDone).length,
       ownTotal: mappedOwn.filter(h => isHabitScheduled_(h.frequencyDays, date)).length,
       partnerDone: mappedShared.filter(h => isHabitScheduled_(h.frequencyDays, date) && h.isDone).length,
-      partnerTotal: mappedShared.filter(h => isHabitScheduled_(h.frequencyDays, date)).length
+      partnerTotal: mappedShared.filter(h => isHabitScheduled_(h.frequencyDays, date)).length,
+      familyDone,
+      familyTotal: scheduledFamily.length * familyMemberEmails.length
     },
-    week: { own: ownStats, partner: partnerStats }
+    week: { own: ownStats, partner: partnerStats, family: familyStats }
   };
 }
 
@@ -98,11 +155,13 @@ function saveHabit(payload) {
   const name = String(d.name || '').trim();
   const description = String(d.description || '').trim().slice(0, 300);
   const category = String(d.category || 'OTHER').toUpperCase();
-  const visibility = String(d.visibility || 'PRIVATE').toUpperCase();
+  const scope = String(d.scope || 'PERSONAL').toUpperCase();
+  const visibility = scope === 'FAMILY' ? 'SHARED' : String(d.visibility || 'PRIVATE').toUpperCase();
   const frequencyDays = normalizeHabitDays_(d.frequencyDays);
 
   if (!name || name.length > 80) throw new Error('Nama kebiasaan wajib diisi (maksimal 80 karakter).');
   if (!HABIT_CATEGORY_LABELS_[category]) throw new Error('Kategori kebiasaan tidak valid.');
+  if (!['PERSONAL', 'FAMILY'].includes(scope)) throw new Error('Jenis kebiasaan tidak valid.');
   if (!['SHARED', 'PRIVATE'].includes(visibility)) throw new Error('Pilihan visibilitas tidak valid.');
   if (!frequencyDays.length) throw new Error('Pilih minimal satu hari pengulangan.');
 
@@ -113,17 +172,18 @@ function saveHabit(payload) {
       const habit = getTableObjects_('HABITS').find(h => String(h.habit_id) === id);
       if (!habit || !isActiveRow_(habit)) throw new Error('Kebiasaan tidak ditemukan atau sudah diarsipkan.');
       if (String(habit.owner_email || '').toLowerCase() !== user.email) {
-        throw new Error('Hanya pemilik kebiasaan yang dapat mengubahnya.');
+        throw new Error('Hanya pembuat kebiasaan yang dapat mengubah pengaturan target.');
       }
       updateHabitRowFields_('HABITS', 'habit_id', id, {
         name,
         description,
         category,
         frequency_days: frequencyDays.join(','),
+        habit_scope: scope,
         visibility,
         updated_at: new Date()
       });
-      writeAuditLog_('HABIT', id, 'UPDATE', { name, category, visibility }, user.email);
+      writeAuditLog_('HABIT', id, 'UPDATE', { name, category, scope, visibility }, user.email);
       return { ok: true, habitId: id, updated: true };
     }
 
@@ -150,9 +210,10 @@ function saveHabit(payload) {
       created_at: now,
       updated_at: now,
       archived_at: '',
-      request_id: requestId
+      request_id: requestId,
+      habit_scope: scope
     });
-    writeAuditLog_('HABIT', habitId, 'CREATE', { name, category, visibility, frequencyDays }, user.email);
+    writeAuditLog_('HABIT', habitId, 'CREATE', { name, category, scope, visibility, frequencyDays }, user.email);
     return { ok: true, habitId };
   } finally {
     lock.releaseLock();
@@ -170,15 +231,19 @@ function setHabitCompletion(payload) {
   if (!habitId) throw new Error('Kebiasaan tidak ditemukan.');
   const today = Utilities.formatDate(new Date(), APP_CONFIG.timezone, 'yyyy-MM-dd');
   if (date > today) throw new Error('Kebiasaan untuk tanggal mendatang belum dapat ditandai.');
-  
+
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     const habit = getTableObjects_('HABITS').find(h => String(h.habit_id) === habitId);
     if (!habit || !isActiveRow_(habit)) throw new Error('Kebiasaan tidak ditemukan atau sudah diarsipkan.');
-    if (String(habit.owner_email || '').toLowerCase() !== user.email) {
-      throw new Error('Hanya pemilik kebiasaan yang dapat menandai pencapaian.');
+    const scope = String(habit.habit_scope || 'PERSONAL').toUpperCase();
+    if (scope !== 'FAMILY' && String(habit.owner_email || '').toLowerCase() !== user.email) {
+      throw new Error('Hanya pemilik kebiasaan pribadi yang dapat menandai pencapaian.');
     }
+    const activeEmails = getTableObjects_('USERS').filter(isActiveRow_)
+      .map(r => String(r.email || '').toLowerCase());
+    if (!activeEmails.includes(user.email)) throw new Error('Akun Anda tidak terdaftar sebagai anggota keluarga aktif.');
     if (!isHabitScheduled_(normalizeHabitDays_(habit.frequency_days), date)) {
       throw new Error('Kebiasaan ini tidak dijadwalkan pada hari tersebut.');
     }
@@ -207,7 +272,7 @@ function setHabitCompletion(payload) {
         updated_at: now
       });
     }
-    return { ok: true, habitId, date, done };
+    return { ok: true, habitId, date, done, scope };
   } finally {
     lock.releaseLock();
   }
@@ -271,7 +336,35 @@ function calculateHabitStats_(habits, logs, dates) {
   const doneMap = {};
   logs.forEach(log => {
     if (String(log.status || '') === 'DONE') {
-      doneMap[String(log.habit_id) + '|' + normalizeHabitDate_(log.habit_date)] = true;
+      const key = String(log.habit_id) + '|' + normalizeHabitDate_(log.habit_date) + '|' +
+        String(log.owner_email || '').toLowerCase();
+      doneMap[key] = true;
+    }
+  });
+  let scheduled = 0;
+  let completed = 0;
+  habits.forEach(habit => {
+    const days = normalizeHabitDays_(habit.frequency_days);
+    const owner = String(habit.owner_email || '').toLowerCase();
+    dates.forEach(date => {
+      if (!isHabitScheduled_(days, date)) return;
+      scheduled += 1;
+      if (doneMap[String(habit.habit_id) + '|' + date + '|' + owner]) completed += 1;
+    });
+  });
+  return {
+    completed,
+    scheduled,
+    rate: scheduled ? Math.round(completed / scheduled * 100) : 0
+  };
+}
+
+function calculateFamilyHabitStats_(habits, logs, dates, memberEmails) {
+  const doneMap = {};
+  logs.forEach(log => {
+    if (String(log.status || '') === 'DONE') {
+      doneMap[String(log.habit_id) + '|' + normalizeHabitDate_(log.habit_date) + '|' +
+        String(log.owner_email || '').toLowerCase()] = true;
     }
   });
   let scheduled = 0;
@@ -280,8 +373,10 @@ function calculateHabitStats_(habits, logs, dates) {
     const days = normalizeHabitDays_(habit.frequency_days);
     dates.forEach(date => {
       if (!isHabitScheduled_(days, date)) return;
-      scheduled += 1;
-      if (doneMap[String(habit.habit_id) + '|' + date]) completed += 1;
+      memberEmails.forEach(email => {
+        scheduled += 1;
+        if (doneMap[String(habit.habit_id) + '|' + date + '|' + email]) completed += 1;
+      });
     });
   });
   return {
