@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#153d35">
   <meta name="description" content="Catat, telusuri, dan kelola keuangan keluarga.">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261214-5-joint">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261214-6-joint-choice">
 </head>
 <body>
   <div class="app-shell">
@@ -265,12 +265,19 @@
               <label for="habit-description">Target atau keterangan (opsional)
                 <input id="habit-description" type="text" maxlength="300" placeholder="Contoh: membaca buku sebelum tidur">
               </label>
-              <label for="habit-scope">Jenis kebiasaan
-                <select id="habit-scope">
-                  <option value="PERSONAL">Kebiasaan pribadi</option>
-                  <option value="FAMILY">Kebiasaan bersama Suami dan Istri</option>
-                </select>
-              </label>
+              <fieldset class="habit-scope-field">
+                <legend>Jenis kebiasaan</legend>
+                <div class="habit-scope-picker">
+                  <label class="habit-scope-option">
+                    <input type="radio" name="habit-scope" value="PERSONAL" checked>
+                    <span><strong>Pribadi</strong><small>Target milik saya sendiri</small></span>
+                  </label>
+                  <label class="habit-scope-option">
+                    <input type="radio" name="habit-scope" value="FAMILY">
+                    <span><strong>Bersama</strong><small>Satu target untuk Suami dan Istri</small></span>
+                  </label>
+                </div>
+              </fieldset>
               <label for="habit-category">Kategori
                 <select id="habit-category">
                   <option value="SPIRITUAL">Ibadah & spiritual</option>
@@ -331,6 +338,6 @@
 
   <iframe id="gas-bridge" title="Koneksi backend Keuangan Keluarga" aria-hidden="true" tabindex="-1"></iframe>
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261214-5-joint"></script>
+  <script src="./assets/app.js?v=20261214-6-joint-choice"></script>
 </body>
 </html>
