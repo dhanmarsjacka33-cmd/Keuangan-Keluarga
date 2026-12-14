@@ -517,6 +517,42 @@
       controls + '</article>';
   }
 
+  function familyHabitCardHtml(habit) {
+    var myStatus = habit.doneByMe
+      ? '<span class="family-person-status is-done">✓ Selesai</span>'
+      : '<span class="family-person-status">Belum</span>';
+    var partnerStatus = habit.partnerExists
+      ? (habit.doneByPartner
+          ? '<span class="family-person-status is-done">✓ Selesai</span>'
+          : '<span class="family-person-status">Belum</span>')
+      : '<span class="family-person-status">Akun pasangan belum aktif</span>';
+    var actions = '<button type="button" class="habit-toggle ' + (habit.doneByMe ? 'is-complete' : '') +
+      '" data-family-action="toggle" data-id="' + escapeHtml(habit.id) + '" data-done="' +
+      (habit.doneByMe ? 'false' : 'true') + '">' + (habit.doneByMe ? 'Batalkan tanda saya' : 'Tandai saya selesai') + '</button>';
+    if (habit.createdByMe) {
+      actions += '<button type="button" class="habit-mini-action" data-family-action="edit" data-id="' +
+        escapeHtml(habit.id) + '">Edit</button>' +
+        '<button type="button" class="habit-mini-action is-danger" data-family-action="archive" data-id="' +
+        escapeHtml(habit.id) + '">Arsipkan</button>';
+    }
+    return '<article class="family-habit-card">' +
+      '<div class="habit-card-head"><span class="habit-category">' + escapeHtml(habit.categoryLabel) +
+      '</span><span class="habit-visibility">Bersama</span></div>' +
+      '<strong class="family-habit-name">' + escapeHtml(habit.name) + '</strong>' +
+      (habit.description ? '<p class="habit-description">' + escapeHtml(habit.description) + '</p>' : '') +
+      '<small class="habit-schedule">Jadwal: ' + escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small>' +
+      '<div class="family-checkins">' +
+        '<div><span>' + escapeHtml(habit.myName) + '</span>' + myStatus + '</div>' +
+        (habit.partnerExists ? '<div><span>' + escapeHtml(habit.partnerName) + '</span>' + partnerStatus + '</div>' : '') +
+      '</div>' +
+      '<div class="habit-card-actions">' + actions + '</div></article>';
+  }
+
+  function updateHabitScopeFields() {
+    var isFamily = byId('habit-scope').value === 'FAMILY';
+    byId('habit-visibility-wrap').hidden = isFamily;
+  }
+
   function renderHabitData(result) {
     habitData = result;
     if (byId('habit-date').value !== result.date) byId('habit-date').value = result.date;
@@ -530,6 +566,8 @@
       ownToday.length, result.week && result.week.own);
     updateHabitProgress('habit-partner', partnerToday.filter(function (h) { return h.isDone; }).length,
       partnerToday.length, result.week && result.week.partner);
+    updateHabitProgress('habit-family', result.today && result.today.familyDone || 0,
+      result.today && result.today.familyTotal || 0, result.week && result.week.family);
 
     var ownScheduled = (result.ownHabits || []).filter(scheduledOnSelectedDate);
     var partnerScheduled = (result.sharedHabits || []).filter(scheduledOnSelectedDate);
@@ -539,6 +577,9 @@
     byId('habit-shared-list').innerHTML = partnerScheduled.map(function (h) {
       return habitCardHtml(h, false);
     }).join('') || '<p class="empty-state">Tidak ada kebiasaan pasangan yang dibagikan untuk tanggal ini.</p>';
+    var familyScheduled = (result.familyHabits || []).filter(scheduledOnSelectedDate);
+    byId('habit-family-list').innerHTML = familyScheduled.map(familyHabitCardHtml).join('') ||
+      '<p class="empty-state">Belum ada target keluarga bersama. Tambahkan satu melalui formulir dan pilih “Kebiasaan bersama”.</p>';
 
     setMessage('habit-message', 'Menampilkan aktivitas ' + habitDateLabel(result.date) + '.', false);
   }
@@ -564,6 +605,8 @@
     byId('habit-cancel-edit').hidden = true;
     document.querySelectorAll('input[name="habit-day"]').forEach(function (input) { input.checked = true; });
     byId('habit-visibility').value = 'PRIVATE';
+    byId('habit-scope').value = 'PERSONAL';
+    updateHabitScopeFields();
   }
 
   function editHabit(habit) {
@@ -573,6 +616,8 @@
     byId('habit-description').value = habit.description || '';
     byId('habit-category').value = habit.category;
     byId('habit-visibility').value = habit.visibility;
+    byId('habit-scope').value = habit.scope || 'PERSONAL';
+    updateHabitScopeFields();
     document.querySelectorAll('input[name="habit-day"]').forEach(function (input) {
       input.checked = (habit.frequencyDays || []).includes(Number(input.value));
     });
@@ -601,6 +646,8 @@
 
   byId('habit-date').max = todayString();
   byId('habit-date').value = todayString();
+  byId('habit-scope').addEventListener('change', updateHabitScopeFields);
+  updateHabitScopeFields();
   byId('habit-date').addEventListener('change', loadHabitData);
   byId('habit-refresh').addEventListener('click', loadHabitData);
   byId('habit-cancel-edit').addEventListener('click', resetHabitForm);
@@ -621,6 +668,7 @@
       name: byId('habit-name').value.trim(),
       description: byId('habit-description').value.trim(),
       category: byId('habit-category').value,
+      scope: byId('habit-scope').value,
       frequencyDays: selectedDays,
       visibility: byId('habit-visibility').value
     };
@@ -885,6 +933,50 @@
       button.disabled = false;
       setMessage('goal-message', error.message || 'Tujuan belum berhasil dibuat.', true);
     });
+  });
+
+
+  byId('habit-family-list').addEventListener('click', function (event) {
+    var button = event.target.closest('button[data-family-action]');
+    if (!button || !habitData) return;
+    var id = button.getAttribute('data-id');
+    var action = button.getAttribute('data-family-action');
+    var habit = (habitData.familyHabits || []).find(function (item) { return item.id === id; });
+    if (!habit) return;
+
+    if (action === 'edit') {
+      if (!habit.createdByMe) return;
+      editHabit(habit);
+      return;
+    }
+    if (action === 'archive') {
+      if (!habit.createdByMe) return;
+      if (!window.confirm('Arsipkan target bersama ini? Riwayat pencapaian Suami dan Istri tetap disimpan.')) return;
+      button.disabled = true;
+      rpc('archiveHabit', { habitId: id }).then(function () {
+        setMessage('habit-message', 'Target bersama diarsipkan. Riwayatnya tetap tersimpan.', false);
+        return loadHabitData();
+      }).catch(function (error) {
+        button.disabled = false;
+        setMessage('habit-message', error.message || 'Target belum berhasil diarsipkan.', true);
+      });
+      return;
+    }
+    if (action === 'toggle') {
+      var done = button.getAttribute('data-done') === 'true';
+      button.disabled = true;
+      rpc('setHabitCompletion', {
+        habitId: id,
+        date: byId('habit-date').value || todayString(),
+        done: done
+      }).then(function () {
+        setMessage('habit-message', done ? '✓ Pencapaian Anda dicatat untuk target bersama.' : 'Tanda selesai Anda dibatalkan.', false);
+        return loadHabitData();
+      }).catch(function (error) {
+        button.disabled = false;
+        setMessage('habit-message', error.message || 'Status target bersama belum berhasil diperbarui.', true);
+      });
+    }
   });
 
   if (!backendUrlIsValid) {
