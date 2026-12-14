@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#153d35">
-  <meta name="description" content="Catat pemasukan, pengeluaran, dan transfer keluarga dengan cepat.">
+  <meta name="description" content="Catat, telusuri, dan kelola keuangan keluarga.">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261214-2">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261214-3">
 </head>
 <body>
   <div class="app-shell">
@@ -44,26 +44,22 @@
 
         <div class="type-switch" role="group" aria-label="Jenis transaksi">
           <button type="button" class="type-button" data-type="INCOME" aria-pressed="false">
-            <span class="type-symbol income-symbol" aria-hidden="true">↓</span>
-            <span>Pemasukan</span>
+            <span class="type-symbol income-symbol" aria-hidden="true">↓</span><span>Pemasukan</span>
           </button>
           <button type="button" class="type-button is-active" data-type="EXPENSE" aria-pressed="true">
-            <span class="type-symbol expense-symbol" aria-hidden="true">↑</span>
-            <span>Pengeluaran</span>
+            <span class="type-symbol expense-symbol" aria-hidden="true">↑</span><span>Pengeluaran</span>
           </button>
           <button type="button" class="type-button" data-type="TRANSFER" aria-pressed="false">
-            <span class="type-symbol transfer-symbol" aria-hidden="true">⇄</span>
-            <span>Transfer</span>
+            <span class="type-symbol transfer-symbol" aria-hidden="true">⇄</span><span>Transfer</span>
           </button>
         </div>
 
         <form id="tx-form" class="quick-form">
           <input id="type" type="hidden" value="EXPENSE">
-
           <label class="amount-label" for="amount">Nominal transaksi</label>
           <div class="amount-field">
             <span aria-hidden="true">Rp</span>
-            <input id="amount" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" required placeholder="0">
+            <input id="amount" type="text" inputmode="numeric" autocomplete="off" required placeholder="0" aria-label="Nominal dalam rupiah">
           </div>
           <div class="amount-presets" aria-label="Nominal cepat">
             <button type="button" data-amount="10000">10 rb</button>
@@ -76,12 +72,10 @@
             <label id="from-label" for="from">Uang diambil dari</label>
             <select id="from" required></select>
           </div>
-
           <div id="to-wrap" class="field-block" hidden>
             <label id="to-label" for="to">Uang masuk ke</label>
             <select id="to" required></select>
           </div>
-
           <div id="category-wrap" class="field-block">
             <label for="category">Kategori</label>
             <select id="category" required></select>
@@ -100,12 +94,12 @@
           </details>
 
           <button id="save" class="button button-primary save-button" type="submit" disabled>
-            <span id="save-label">Catat transaksi</span>
-            <span class="save-arrow" aria-hidden="true">→</span>
+            <span id="save-label">Catat transaksi</span><span class="save-arrow" aria-hidden="true">→</span>
           </button>
+          <button id="cancel-edit" class="button button-quiet cancel-edit-button" type="button" hidden>Batal koreksi</button>
           <p id="tx-message" class="form-message" role="status" aria-live="polite"></p>
         </form>
-        <p class="privacy-hint"><span aria-hidden="true">✓</span> Data tersimpan ke database keluarga setelah berhasil dicatat.</p>
+        <p class="privacy-hint"><span aria-hidden="true">✓</span> Data disimpan ke database keluarga setelah berhasil dicatat.</p>
       </section>
 
       <div class="dashboard-column">
@@ -121,17 +115,11 @@
         <section class="metric-grid" aria-label="Ringkasan bulan ini">
           <article class="metric-card">
             <span class="metric-icon income-icon" aria-hidden="true">↓</span>
-            <div>
-              <p>Pemasukan bulan ini</p>
-              <strong id="income">Rp0</strong>
-            </div>
+            <div><p>Pemasukan bulan ini</p><strong id="income">Rp0</strong></div>
           </article>
           <article class="metric-card">
             <span class="metric-icon expense-icon" aria-hidden="true">↑</span>
-            <div>
-              <p>Pengeluaran bulan ini</p>
-              <strong id="expense">Rp0</strong>
-            </div>
+            <div><p>Pengeluaran bulan ini</p><strong id="expense">Rp0</strong></div>
           </article>
         </section>
 
@@ -139,8 +127,54 @@
           <div class="section-heading">
             <div><p class="eyebrow">POSISI UANG</p><h2>Saldo setiap akun</h2></div>
           </div>
-          <div id="accounts" class="account-grid">
-            <p class="empty-state">Menunggu data dari backend...</p>
+          <div id="accounts" class="account-grid"><p class="empty-state">Menunggu data dari backend...</p></div>
+        </section>
+
+        <section class="panel history-panel">
+          <div class="section-heading history-heading">
+            <div><p class="eyebrow">DATABASE TRANSAKSI</p><h2>Riwayat lengkap</h2><p class="section-hint">Cari, periksa, koreksi, atau batalkan transaksi.</p></div>
+            <span id="history-count" class="history-count">Memuat...</span>
+          </div>
+
+          <form id="history-filter" class="history-filters">
+            <label class="search-field" for="history-search">Cari transaksi
+              <input id="history-search" type="search" placeholder="Keterangan, akun, kategori, pencatat...">
+            </label>
+            <div class="filters-grid">
+              <label for="history-type">Jenis
+                <select id="history-type">
+                  <option value="">Semua jenis</option>
+                  <option value="INCOME">Pemasukan</option>
+                  <option value="EXPENSE">Pengeluaran</option>
+                  <option value="TRANSFER">Transfer</option>
+                  <option value="OPENING_BALANCE">Saldo awal</option>
+                </select>
+              </label>
+              <label for="history-account">Akun
+                <select id="history-account"><option value="">Semua akun</option></select>
+              </label>
+              <label for="history-category">Kategori
+                <select id="history-category"><option value="">Semua kategori</option></select>
+              </label>
+              <label for="history-from">Dari tanggal
+                <input id="history-from" type="date">
+              </label>
+              <label for="history-to">Sampai tanggal
+                <input id="history-to" type="date">
+              </label>
+            </div>
+            <div class="filter-actions">
+              <button id="history-apply" class="button button-secondary" type="submit">Terapkan filter</button>
+              <button id="history-reset" class="text-button" type="button">Reset</button>
+            </div>
+          </form>
+
+          <p id="history-message" class="form-message" role="status"></p>
+          <div id="history-list" class="history-list"><p class="empty-state">Memuat riwayat transaksi...</p></div>
+          <div class="history-pagination">
+            <button id="history-prev" class="button button-quiet" type="button" disabled>← Sebelumnya</button>
+            <span id="history-page-info">Halaman 1</span>
+            <button id="history-next" class="button button-quiet" type="button" disabled>Berikutnya →</button>
           </div>
         </section>
 
@@ -148,9 +182,7 @@
           <div class="section-heading">
             <div><p class="eyebrow">RENCANA KELUARGA</p><h2>Tujuan tabungan</h2></div>
           </div>
-          <div id="goals" class="goal-list">
-            <p class="empty-state">Belum ada tujuan tabungan.</p>
-          </div>
+          <div id="goals" class="goal-list"><p class="empty-state">Belum ada tujuan tabungan.</p></div>
           <details class="goal-create">
             <summary>＋ Buat tujuan tabungan</summary>
             <form id="goal-form" class="goal-form">
@@ -170,27 +202,14 @@
             </form>
           </details>
         </section>
-
-        <section class="content-section history-section">
-          <div class="section-heading">
-            <div><p class="eyebrow">CATATAN TERBARU</p><h2>Riwayat transaksi</h2></div>
-            <span class="history-note">Maks. 30 transaksi</span>
-          </div>
-          <div id="history" class="history-list">
-            <p class="empty-state">Belum ada transaksi.</p>
-          </div>
-          <button id="history-toggle" class="text-button" type="button" hidden>Tampilkan semua</button>
-        </section>
       </div>
     </main>
 
-    <footer>
-      <p>Transfer internal hanya memindahkan uang antar akun, bukan pemasukan atau pengeluaran.</p>
-    </footer>
+    <footer><p>Transfer internal hanya memindahkan uang antar akun, bukan pemasukan atau pengeluaran.</p></footer>
   </div>
 
   <iframe id="gas-bridge" title="Koneksi backend Keuangan Keluarga" aria-hidden="true" tabindex="-1"></iframe>
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261214-2"></script>
+  <script src="./assets/app.js?v=20261214-3"></script>
 </body>
 </html>
