@@ -22,7 +22,7 @@ Gunakan data dummy, bukan saldo keluarga sebenarnya.
 6. Uji nominal nol, negatif, desimal, transfer ke akun sama, saldo tidak cukup, kategori salah, dan email yang tidak diizinkan. Semua harus ditolak.
 7. Uji transaksi bersamaan, audit log, akses langsung spreadsheet, serta backup dan pemulihan.
 
-Status: kode fondasi dan bridge belum diverifikasi melalui deployment serta uji nyata di Apps Script. Jangan gunakan data sungguhan sebelum seluruh pengujian selesai.
+Status: pengguna sudah berhasil menghubungkan frontend GitHub Pages dengan backend Apps Script. Fitur riwayat lengkap, koreksi, pembatalan, dan migrasi kolom request_id pada versi ini baru selesai di source code GitHub; fitur tersebut belum diuji langsung di Apps Script sampai file backend diperbarui dan deployment versi baru diterbitkan. Uji dahulu dengan data dummy atau salinan spreadsheet.
 
 
 ## Riwayat, koreksi, pembatalan, dan perlindungan pengiriman ulang
