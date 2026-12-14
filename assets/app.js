@@ -531,12 +531,14 @@
     updateHabitProgress('habit-partner', partnerToday.filter(function (h) { return h.isDone; }).length,
       partnerToday.length, result.week && result.week.partner);
 
-    byId('habit-own-list').innerHTML = (result.ownHabits || []).map(function (h) {
+    var ownScheduled = (result.ownHabits || []).filter(scheduledOnSelectedDate);
+    var partnerScheduled = (result.sharedHabits || []).filter(scheduledOnSelectedDate);
+    byId('habit-own-list').innerHTML = ownScheduled.map(function (h) {
       return habitCardHtml(h, true);
-    }).join('') || '<p class="empty-state">Belum ada kebiasaan. Tambahkan satu target kecil untuk memulai.</p>';
-    byId('habit-shared-list').innerHTML = (result.sharedHabits || []).map(function (h) {
+    }).join('') || '<p class="empty-state">Tidak ada kebiasaan yang dijadwalkan pada tanggal ini.</p>';
+    byId('habit-shared-list').innerHTML = partnerScheduled.map(function (h) {
       return habitCardHtml(h, false);
-    }).join('') || '<p class="empty-state">Belum ada kebiasaan pasangan yang dibagikan.</p>';
+    }).join('') || '<p class="empty-state">Tidak ada kebiasaan pasangan yang dibagikan untuk tanggal ini.</p>';
 
     setMessage('habit-message', 'Menampilkan aktivitas ' + habitDateLabel(result.date) + '.', false);
   }
@@ -561,7 +563,7 @@
     byId('habit-save').textContent = 'Simpan kebiasaan';
     byId('habit-cancel-edit').hidden = true;
     document.querySelectorAll('input[name="habit-day"]').forEach(function (input) { input.checked = true; });
-    byId('habit-visibility').value = 'SHARED';
+    byId('habit-visibility').value = 'PRIVATE';
   }
 
   function editHabit(habit) {
