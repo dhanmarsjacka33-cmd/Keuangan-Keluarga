@@ -7,7 +7,8 @@ Aplikasi keuangan keluarga dengan **GitHub Pages sebagai frontend**, **Google Ap
 - Backend: Google Apps Script. GAS menangani identitas akun Google, pemeriksaan allowlist, validasi transaksi, saldo, dan penyimpanan.
 - Database: Google Sheets, diakses hanya dari GAS.
 - Komunikasi frontend-backend: jembatan iframe GAS + `postMessage` yang memanggil satu endpoint RPC ber-allowlist. Frontend tidak memakai `fetch()` langsung ke Content Service dan tidak menggunakan JSONP untuk data keuangan.
-- Source control: GitHub.\n- Riwayat transaksi: pencarian dan filter dikerjakan di backend, dengan pagination.\n- Koreksi dan pembatalan: memakai transaksi pembalik dan jejak audit; baris transaksi asli tidak dihapus.\n- Perlindungan kirim ulang: request_id disimpan di transaksi untuk mencegah duplikasi setelah respons lambat.
+- Source control: GitHub.\n- Riwayat transaksi: pencarian dan filter dikerjakan di backend, dengan pagination.
+- Habit Keluarga memakai tabel HABITS dan HABIT_LOGS terpisah dari transaksi. Setiap anggota hanya dapat mengubah kebiasaannya sendiri; pasangan hanya melihat kebiasaan berstatus SHARED.\n- Koreksi dan pembatalan: memakai transaksi pembalik dan jejak audit; baris transaksi asli tidak dihapus.\n- Perlindungan kirim ulang: request_id disimpan di transaksi untuk mencegah duplikasi setelah respons lambat.
 
 ## Aturan inti
 Kas Keluarga = Dompet Suami + Dompet Istri + seluruh Tabungan + Modal Dagang. Kas Keluarga adalah total kekayaan hasil perhitungan, bukan akun yang dapat dipakai untuk transaksi. Tidak ada Dompet/Uang Bersama.
@@ -22,6 +23,7 @@ Transfer antar akun hanya memindahkan alokasi uang, tidak dihitung sebagai pemas
 - `Database.gs` — pembuatan tabel dan helper database.
 - `Auth.gs` — halaman bridge, RPC allowlist, dan profil pengguna.
 - `FinanceService.gs` — transaksi, saldo, transfer, tujuan tabungan, riwayat, koreksi, dan pembatalan.
+- `HabitService.gs` — target kebiasaan, pencatatan harian, visibilitas pasangan, statistik 7 hari, dan arsip.
 - `docs/` — aturan bisnis dan panduan instalasi.
 - `TESTING.md` — skenario uji sebelum dipakai dengan data sebenarnya.
 
