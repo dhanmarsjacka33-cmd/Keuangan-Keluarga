@@ -548,8 +548,18 @@
       '<div class="habit-card-actions">' + actions + '</div></article>';
   }
 
+  function selectedHabitScope() {
+    var selected = document.querySelector('input[name="habit-scope"]:checked');
+    return selected ? selected.value : 'PERSONAL';
+  }
+
+  function setHabitScope(value) {
+    var selected = document.querySelector('input[name="habit-scope"][value="' + value + '"]');
+    if (selected) selected.checked = true;
+  }
+
   function updateHabitScopeFields() {
-    var isFamily = byId('habit-scope').value === 'FAMILY';
+    var isFamily = selectedHabitScope() === 'FAMILY';
     byId('habit-visibility-wrap').hidden = isFamily;
   }
 
@@ -605,7 +615,7 @@
     byId('habit-cancel-edit').hidden = true;
     document.querySelectorAll('input[name="habit-day"]').forEach(function (input) { input.checked = true; });
     byId('habit-visibility').value = 'PRIVATE';
-    byId('habit-scope').value = 'PERSONAL';
+    setHabitScope('PERSONAL');
     updateHabitScopeFields();
   }
 
@@ -616,7 +626,7 @@
     byId('habit-description').value = habit.description || '';
     byId('habit-category').value = habit.category;
     byId('habit-visibility').value = habit.visibility;
-    byId('habit-scope').value = habit.scope || 'PERSONAL';
+    setHabitScope(habit.scope || 'PERSONAL');
     updateHabitScopeFields();
     document.querySelectorAll('input[name="habit-day"]').forEach(function (input) {
       input.checked = (habit.frequencyDays || []).includes(Number(input.value));
@@ -646,7 +656,9 @@
 
   byId('habit-date').max = todayString();
   byId('habit-date').value = todayString();
-  byId('habit-scope').addEventListener('change', updateHabitScopeFields);
+  document.querySelectorAll('input[name="habit-scope"]').forEach(function (input) {
+    input.addEventListener('change', updateHabitScopeFields);
+  });
   updateHabitScopeFields();
   byId('habit-date').addEventListener('change', loadHabitData);
   byId('habit-refresh').addEventListener('click', loadHabitData);
@@ -668,7 +680,7 @@
       name: byId('habit-name').value.trim(),
       description: byId('habit-description').value.trim(),
       category: byId('habit-category').value,
-      scope: byId('habit-scope').value,
+      scope: selectedHabitScope(),
       frequencyDays: selectedDays,
       visibility: byId('habit-visibility').value
     };
