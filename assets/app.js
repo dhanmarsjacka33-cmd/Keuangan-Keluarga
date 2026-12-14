@@ -56,6 +56,9 @@
     preferences.type = byId('type').value;
     preferences.fromAccountId = byId('from').value;
     preferences.toAccountId = byId('to').value;
+    if (preferences.type !== 'TRANSFER' && byId('category').value) {
+      preferences.categories[preferences.type] = byId('category').value;
+    }
     try { localStorage.setItem('kk_form_preferences_v1', JSON.stringify(preferences)); } catch (error) {}
   }
   function escapeHtml(value) {
@@ -256,7 +259,11 @@
     if (!data) return;
     var type = byId('type').value;
     var categorySelect = byId('category');
-    var oldCategory = categorySelect.value || preferences.categories[type] || '';
+    var previousCategoryType = categorySelect.getAttribute('data-type') || '';
+    if (previousCategoryType === type && categorySelect.value) {
+      preferences.categories[type] = categorySelect.value;
+    }
+    var oldCategory = preferences.categories[type] || '';
     byId('from-wrap').hidden = type === 'INCOME';
     byId('to-wrap').hidden = type === 'EXPENSE';
     byId('category-wrap').hidden = type === 'TRANSFER';
@@ -270,6 +277,7 @@
     if (Array.prototype.some.call(categorySelect.options, function (option) { return option.value === oldCategory; })) {
       categorySelect.value = oldCategory;
     }
+    categorySelect.setAttribute('data-type', type);
     updateTypeButtons();
     savePreferences();
   }
@@ -294,8 +302,17 @@
 
   document.querySelectorAll('.type-button').forEach(function (button) {
     button.addEventListener('click', function () {
-      byId('type').value = button.getAttribute('data-type');
+      var previousType = byId('type').value;
+      var nextType = button.getAttribute('data-type');
+      if (previousType !== 'TRANSFER' && byId('category').value) {
+        preferences.categories[previousType] = byId('category').value;
+      }
+      byId('type').value = nextType;
       updateTransactionFields();
+      if (nextType === 'TRANSFER' && byId('from').value === byId('to').value) {
+        selectDifferentDestination();
+      }
+      savePreferences();
       setMessage('tx-message', '', false);
     });
   });
