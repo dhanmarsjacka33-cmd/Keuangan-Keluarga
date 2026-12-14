@@ -6,6 +6,12 @@ function doGet(e) {
   const template = HtmlService.createTemplateFromFile('Bridge');
   template.frontendOrigins = APP_CONFIG.frontendOrigins;
   template.isSetupPage = Boolean(e && e.parameter && e.parameter.setup === '1');
+
+  // The frontend supplies a per-page nonce so the nested HtmlService frame
+  // can communicate safely with the top-level GitHub Pages window.
+  const requestedNonce = String(e && e.parameter && e.parameter.bridgeNonce || '');
+  template.bridgeNonce = /^[a-f0-9]{32}$/i.test(requestedNonce) ? requestedNonce : '';
+
   return template.evaluate()
     .setTitle(APP_CONFIG.name + ' - Backend Bridge')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
