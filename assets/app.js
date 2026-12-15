@@ -594,15 +594,18 @@
     setMessage('habit-message', 'Menampilkan aktivitas ' + habitDateLabel(result.date) + '.', false);
   }
 
-  function loadHabitData() {
+  function loadHabitData(options) {
     if (!data) return Promise.resolve();
-    setMessage('habit-message', 'Memuat kebiasaan keluarga...', false);
+    var silent = Boolean(options && options.silent);
+    if (!silent) setMessage('habit-message', 'Memuat kebiasaan keluarga...', false);
     return rpc('getHabitData', { date: byId('habit-date').value || todayString() }).then(function (result) {
       renderHabitData(result);
     }).catch(function (error) {
-      setMessage('habit-message', error.message || 'Data Habit belum berhasil dimuat.', true);
-      byId('habit-own-list').innerHTML = '<p class="empty-state">Habit belum dapat dimuat. Periksa pendaftaran akun keluarga dan deployment backend.</p>';
-      byId('habit-shared-list').innerHTML = '<p class="empty-state">Data pasangan belum dapat dimuat.</p>';
+      if (!silent) {
+        setMessage('habit-message', error.message || 'Data Habit belum berhasil dimuat.', true);
+        byId('habit-own-list').innerHTML = '<p class="empty-state">Habit belum dapat dimuat. Periksa pendaftaran akun keluarga dan deployment backend.</p>';
+        byId('habit-shared-list').innerHTML = '<p class="empty-state">Data pasangan belum dapat dimuat.</p>';
+      }
     });
   }
 
@@ -695,7 +698,7 @@
       byId('habit-create').open = false;
       button.disabled = false;
       setMessage('habit-message', '✓ Kebiasaan berhasil disimpan.', false);
-      return loadHabitData();
+      loadHabitData({ silent: true });
     }).catch(function (error) {
       button.disabled = false;
       button.textContent = editingHabitId ? 'Simpan perubahan' : 'Simpan kebiasaan';
@@ -720,7 +723,7 @@
       button.disabled = true;
       rpc('archiveHabit', { habitId: id }).then(function () {
         setMessage('habit-message', 'Kebiasaan diarsipkan. Riwayatnya tetap tersimpan.', false);
-        return loadHabitData();
+        loadHabitData({ silent: true });
       }).catch(function (error) {
         button.disabled = false;
         setMessage('habit-message', error.message || 'Kebiasaan belum berhasil diarsipkan.', true);
@@ -736,7 +739,7 @@
         done: done
       }).then(function () {
         setMessage('habit-message', done ? '✓ Pencapaian hari ini dicatat.' : 'Tanda selesai dibatalkan. Status kembali menjadi belum dicatat.', false);
-        return loadHabitData();
+        loadHabitData({ silent: true });
       }).catch(function (error) {
         button.disabled = false;
         setMessage('habit-message', error.message || 'Status kebiasaan belum berhasil diperbarui.', true);
@@ -967,7 +970,7 @@
       button.disabled = true;
       rpc('archiveHabit', { habitId: id }).then(function () {
         setMessage('habit-message', 'Target bersama diarsipkan. Riwayatnya tetap tersimpan.', false);
-        return loadHabitData();
+        loadHabitData({ silent: true });
       }).catch(function (error) {
         button.disabled = false;
         setMessage('habit-message', error.message || 'Target belum berhasil diarsipkan.', true);
@@ -983,13 +986,64 @@
         done: done
       }).then(function () {
         setMessage('habit-message', done ? '✓ Pencapaian Anda dicatat untuk target bersama.' : 'Tanda selesai Anda dibatalkan.', false);
-        return loadHabitData();
+        loadHabitData({ silent: true });
       }).catch(function (error) {
         button.disabled = false;
         setMessage('habit-message', error.message || 'Status target bersama belum berhasil diperbarui.', true);
       });
     }
   });
+
+
+  // Progressive Web App installation. The financial data still syncs to GAS online.
+  (function setupInstallSupport() {
+    var installButton = byId('install-app');
+    var deferredPrompt = null;
+    if (!installButton) return;
+
+    var isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      window.navigator.standalone === true;
+    installButton.hidden = isStandalone;
+
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      deferredPrompt = event;
+      installButton.textContent = 'Pasang aplikasi';
+      installButton.hidden = false;
+    });
+
+    installButton.addEventListener('click', function () {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function (choice) {
+          if (choice && choice.outcome === 'accepted') installButton.hidden = true;
+          deferredPrompt = null;
+        }).catch(function () { deferredPrompt = null; });
+        return;
+      }
+
+      var ua = String(navigator.userAgent || '');
+      var isAppleMobile = /iphone|ipad|ipod/i.test(ua);
+      window.alert(isAppleMobile
+        ? 'Untuk memasang aplikasi: tekan tombol Bagikan di Safari, lalu pilih Tambahkan ke Layar Utama.'
+        : 'Untuk memasang aplikasi: buka menu Chrome (⋮), lalu pilih Instal aplikasi atau Tambahkan ke layar utama.');
+    });
+
+    window.addEventListener('appinstalled', function () {
+      installButton.hidden = true;
+      deferredPrompt = null;
+    });
+  })();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function (error) {
+        // The main app remains usable if browser policy blocks service workers.
+        setConnection('Aplikasi siap digunakan', 'Sinkronisasi data menggunakan koneksi internet.', 'online');
+      });
+    });
+  }
 
   if (!backendUrlIsValid) {
     setConnection('Backend belum dikonfigurasi', 'Isi assets/config.js dengan URL Web App GAS yang berakhiran /exec.', 'error');
