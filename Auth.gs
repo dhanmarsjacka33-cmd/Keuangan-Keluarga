@@ -39,6 +39,8 @@ function rpc(method, payload) {
       return correctTransaction(payload || {});
     case 'getHabitData':
       return getHabitData(payload || {});
+    case 'saveHabitOrder':
+      return saveHabitOrder(payload || {});
     case 'saveHabit':
       return saveHabit(payload || {});
     case 'setHabitCompletion':
