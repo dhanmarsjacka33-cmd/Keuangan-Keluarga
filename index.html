@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261215-habit-checklist-fast1">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261215-habit-order1">
 </head>
 <body>
   <div class="app-shell">
@@ -262,6 +262,7 @@
           <div class="section-heading">
             <div><p class="eyebrow">TARGET PRIBADI</p><h2>Kebiasaan saya</h2><p class="section-hint">Hanya Anda yang dapat menandai dan mengubah kebiasaan sendiri.</p></div>
           </div>
+          <p class="habit-order-hint">Susun dengan ikon ≡ atau gunakan tombol ↑ ↓.</p>
           <div id="habit-own-list" class="habit-list"><p class="empty-state">Memuat kebiasaan...</p></div>
 
           <details id="habit-create" class="habit-create">
@@ -329,6 +330,7 @@
             <span><span class="eyebrow">SALING MENDUKUNG</span><strong id="habit-shared-heading">Kebiasaan pasangan</strong></span>
             <small>Ketuk untuk melihat</small>
           </summary>
+          <p class="habit-order-hint">Susun dengan ikon ≡ atau gunakan tombol ↑ ↓.</p>
           <div id="habit-shared-list" class="habit-list"><p class="empty-state">Memuat kebiasaan pasangan...</p></div>
           <div class="habit-support-note">Belum dicatat bukan berarti gagal. Gunakan progres ini untuk saling menyemangati, bukan membandingkan.</div>
         </details>
@@ -338,7 +340,8 @@
         <div class="section-heading">
           <div><p class="eyebrow">KOMITMEN KELUARGA</p><h2>Kebiasaan bersama</h2><p class="section-hint">Satu target untuk keluarga. Suami dan Istri menandai pencapaiannya masing-masing.</p></div>
         </div>
-        <div id="habit-family-list" class="habit-family-list"><p class="empty-state">Memuat target bersama...</p></div>
+        <p class="habit-order-hint">Susun dengan ikon ≡ atau gunakan tombol ↑ ↓.</p>
+          <div id="habit-family-list" class="habit-family-list"><p class="empty-state">Memuat target bersama...</p></div>
         <div class="habit-support-note">Status Suami dan Istri dicatat terpisah. Target bersama baru dianggap tercapai oleh keluarga setelah keduanya menyelesaikannya.</div>
       </section>
     </main>
@@ -348,6 +351,6 @@
 
   <iframe id="gas-bridge" title="Koneksi backend Keuangan Keluarga" aria-hidden="true" tabindex="-1"></iframe>
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261215-habit-checklist-fast1"></script>
+  <script src="./assets/app.js?v=20261215-habit-order1"></script>
 </body>
 </html>
