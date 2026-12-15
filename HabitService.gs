@@ -330,7 +330,7 @@ function normalizeHabitDate_(value) {
     const raw = String(value).trim();
     // Preserve date-only and ISO date values exactly; parsing a date-only ISO
     // string through UTC can shift the calendar day for some time zones.
-    const isoMatch = raw.match(/^(\\d{4}-\\d{2}-\\d{2})(?:$|T)/);
+    const isoMatch = raw.match(/^(\d{4}-\d{2}-\d{2})(?:$|T)/);
     if (isoMatch) {
       date = isoMatch[1];
     } else {
@@ -340,7 +340,7 @@ function normalizeHabitDate_(value) {
     }
   }
 
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new Error('Tanggal habit tidak valid.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Tanggal habit tidak valid.');
   const parts = date.split('-').map(Number);
   const check = new Date(parts[0], parts[1] - 1, parts[2]);
   if (check.getFullYear() !== parts[0] || check.getMonth() !== parts[1] - 1 || check.getDate() !== parts[2]) {
