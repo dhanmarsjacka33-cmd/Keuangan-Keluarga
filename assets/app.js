@@ -727,13 +727,19 @@
 
     rpc('saveHabitOrder', { listKey: listKey, habitIds: requested }).then(function (result) {
       habitOrderSaving.delete(listKey);
-      if (habitData !== snapshot) return;
+      if (habitData !== snapshot) {
+        renderHabitData(habitData);
+        return;
+      }
       applyHabitOrderResponse(snapshot, listKey, result && result.habitIds);
       renderHabitData(snapshot);
       setMessage('habit-message', '✓ Urutan kebiasaan tersimpan.', false);
     }).catch(function (error) {
       habitOrderSaving.delete(listKey);
-      if (habitData !== snapshot) return;
+      if (habitData !== snapshot) {
+        renderHabitData(habitData);
+        return;
+      }
       snapshot[property] = previousItems;
       renderHabitData(snapshot);
       setMessage('habit-message', error.message || 'Urutan belum berhasil disimpan. Urutan sebelumnya dikembalikan.', true);
