@@ -241,9 +241,11 @@ function setHabitCompletion(payload) {
     if (scope !== 'FAMILY' && String(habit.owner_email || '').toLowerCase() !== user.email) {
       throw new Error('Hanya pemilik kebiasaan pribadi yang dapat menandai pencapaian.');
     }
-    const activeEmails = getTableObjects_('USERS').filter(isActiveRow_)
-      .map(r => String(r.email || '').toLowerCase());
-    if (!activeEmails.includes(user.email)) throw new Error('Akun Anda tidak terdaftar sebagai anggota keluarga aktif.');
+    if (scope === 'FAMILY') {
+      const activeEmails = getTableObjects_('USERS').filter(isActiveRow_)
+        .map(r => String(r.email || '').toLowerCase());
+      if (!activeEmails.includes(user.email)) throw new Error('Akun Anda tidak terdaftar sebagai anggota keluarga aktif.');
+    }
     if (!isHabitScheduled_(normalizeHabitDays_(habit.frequency_days), date)) {
       throw new Error('Kebiasaan ini tidak dijadwalkan pada hari tersebut.');
     }
@@ -388,16 +390,41 @@ function calculateFamilyHabitStats_(habits, logs, dates, memberEmails) {
 
 function updateHabitRowFields_(tableName, keyName, keyValue, updates) {
   const sheet = getTableSheet_(tableName);
-  const values = sheet.getDataRange().getValues();
-  if (values.length < 2) throw new Error('Baris data tidak ditemukan pada tabel ' + tableName + '.');
-  const headers = values[0].map(String);
+  const lastRow = sheet.getLastRow();
+  const lastColumn = sheet.getLastColumn();
+  if (lastRow < 2 || lastColumn < 1) throw new Error('Baris data tidak ditemukan pada tabel ' + tableName + '.');
+
+  const headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0].map(String);
   const keyIndex = headers.indexOf(keyName);
   if (keyIndex < 0) throw new Error('Kolom identitas tidak ditemukan pada tabel ' + tableName + '.');
-  const rowOffset = values.slice(1).findIndex(row => String(row[keyIndex]) === String(keyValue));
-  if (rowOffset < 0) throw new Error('Baris data tidak ditemukan pada tabel ' + tableName + '.');
-  const rowNumber = rowOffset + 2;
-  Object.keys(updates).forEach(key => {
-    const column = headers.indexOf(key);
-    if (column >= 0) sheet.getRange(rowNumber, column + 1).setValue(updates[key]);
+
+  const matches = sheet.getRange(2, keyIndex + 1, lastRow - 1, 1)
+    .createTextFinder(String(keyValue))
+    .matchEntireCell(true)
+    .findNext();
+  if (!matches) throw new Error('Baris data tidak ditemukan pada tabel ' + tableName + '.');
+
+  const rowNumber = matches.getRow();
+  const changes = Object.keys(updates).map(key => ({
+    column: headers.indexOf(key),
+    value: updates[key]
+  })).filter(item => item.column >= 0).sort((a, b) => a.column - b.column);
+
+  if (!changes.length) return;
+  let group = [changes[0]];
+  const groups = [];
+  for (let i = 1; i < changes.length; i += 1) {
+    if (changes[i].column === changes[i - 1].column + 1) group.push(changes[i]);
+    else {
+      groups.push(group);
+      group = [changes[i]];
+    }
+  }
+  groups.push(group);
+
+  groups.forEach(items => {
+    const startColumn = items[0].column + 1;
+    const values = items.map(item => item.value);
+    sheet.getRange(rowNumber, startColumn, 1, values.length).setValues([values]);
   });
 }
