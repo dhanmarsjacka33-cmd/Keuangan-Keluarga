@@ -466,6 +466,7 @@
   var habitData = null;
   var editingHabitId = '';
   var habitSaving = new Set();
+  var habitOrderSaving = new Set();
   var habitDayNames = { 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab', 7: 'Min' };
 
   function habitDateLabel(value) {
@@ -492,22 +493,40 @@
       (week && week.completed || 0) + '/' + (week && week.scheduled || 0) + ')';
   }
 
-  function habitCardHtml(habit, mine) {
+  function habitOrderControlsHtml(listKey, id, index, total) {
+    var saving = habitOrderSaving.has(listKey);
+    return '<div class="habit-order-tools">' +
+      '<button type="button" class="habit-reorder-handle" draggable="true" data-habit-drag="' + listKey +
+        '" aria-label="Seret untuk menyusun urutan" title="Seret untuk menyusun urutan"' +
+        (saving ? ' disabled' : '') + '>≡</button>' +
+      '<span class="habit-order-moves">' +
+        '<button type="button" data-habit-order-move="up" data-order-list="' + listKey + '" data-id="' + escapeHtml(id) +
+          '" aria-label="Pindah ke atas" title="Pindah ke atas" ' + ((saving || index <= 0) ? 'disabled' : '') + '>↑</button>' +
+        '<button type="button" data-habit-order-move="down" data-order-list="' + listKey + '" data-id="' + escapeHtml(id) +
+          '" aria-label="Pindah ke bawah" title="Pindah ke bawah" ' + ((saving || index >= total - 1) ? 'disabled' : '') + '>↓</button>' +
+      '</span></div>';
+  }
+
+  function habitCardHtml(habit, mine, index, total) {
+    var listKey = mine ? 'OWN' : 'SHARED';
     var visibility = mine ? (habit.visibility === 'PRIVATE' ? 'Pribadi' : 'Dibagikan') : 'Dibagikan pasangan';
     var saving = habitSaving.has('personal:' + habit.id);
     var actions = mine
       ? '<div class="habit-row-actions"><button type="button" class="habit-mini-action" data-habit-action="edit" data-id="' + escapeHtml(habit.id) + '">Edit</button>' +
         '<button type="button" class="habit-mini-action is-danger" data-habit-action="archive" data-id="' + escapeHtml(habit.id) + '">Arsip</button></div>'
       : '';
-    return '<article class="habit-row ' + (habit.isDone ? 'is-complete' : '') + '">' +
+    var tools = habitOrderControlsHtml(listKey, habit.id, index, total);
+    return '<article class="habit-row ' + (habit.isDone ? 'is-complete' : '') +
+      '" data-order-row="' + listKey + '" data-order-id="' + escapeHtml(habit.id) + '">' +
       '<label class="habit-checkline"><input class="habit-checkbox" type="checkbox" data-habit-check="personal" data-id="' + escapeHtml(habit.id) +
       '" aria-label="Tandai ' + escapeHtml(habit.name) + ' selesai" ' + (habit.isDone ? 'checked ' : '') +
       ((!mine || saving) ? 'disabled ' : '') + '><span class="habit-row-copy"><strong>' + escapeHtml(habit.name) +
       '</strong><small>' + escapeHtml(habit.categoryLabel) + ' · ' + escapeHtml(visibility) + ' · ' +
-      escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small></span></label>' + actions + '</article>';
+      escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small></span></label>' +
+      '<div class="habit-row-tools">' + tools + actions + '</div></article>';
   }
 
-  function familyHabitCardHtml(habit) {
+  function familyHabitCardHtml(habit, index, total) {
     var saving = habitSaving.has('family:' + habit.id);
     var ownCheck = '<label class="family-check-item"><span>' + escapeHtml(habit.myName || 'Saya') +
       '</span><input type="checkbox" data-habit-check="family" data-id="' + escapeHtml(habit.id) +
@@ -519,13 +538,16 @@
         (habit.doneByPartner ? 'checked ' : '') + 'disabled></label>'
       : '<small class="family-no-partner">Akun pasangan belum aktif</small>';
     var actions = habit.createdByMe
-      ? '<div class="family-row-actions"><button type="button" class="habit-mini-action" data-family-action="edit" data-id="' +
+      ? '<div class="habit-row-actions"><button type="button" class="habit-mini-action" data-family-action="edit" data-id="' +
         escapeHtml(habit.id) + '">Edit</button><button type="button" class="habit-mini-action is-danger" data-family-action="archive" data-id="' +
         escapeHtml(habit.id) + '">Arsip</button></div>'
       : '';
-    return '<article class="family-habit-row"><div class="family-habit-copy"><strong>' + escapeHtml(habit.name) +
-      '</strong><small>' + escapeHtml(habit.categoryLabel) + ' · ' + escapeHtml(habitDaysLabel(habit.frequencyDays)) +
-      '</small></div><div class="family-checks">' + ownCheck + partnerCheck + '</div>' + actions + '</article>';
+    var orderTools = habitOrderControlsHtml('FAMILY', habit.id, index, total);
+    return '<article class="family-habit-row" data-order-row="FAMILY" data-order-id="' + escapeHtml(habit.id) + '">' +
+      '<div class="family-habit-copy"><strong>' + escapeHtml(habit.name) + '</strong><small>' +
+      escapeHtml(habit.categoryLabel) + ' · ' + escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small></div>' +
+      '<div class="family-habit-right"><div class="family-checks">' + ownCheck + partnerCheck +
+      '</div><div class="family-row-tools">' + orderTools + actions + '</div></div></article>';
   }
 
   function adjustHabitStat(stat, delta) {
@@ -628,14 +650,14 @@
 
     var ownScheduled = (result.ownHabits || []).filter(scheduledOnSelectedDate);
     var partnerScheduled = (result.sharedHabits || []).filter(scheduledOnSelectedDate);
-    byId('habit-own-list').innerHTML = ownScheduled.map(function (h) {
-      return habitCardHtml(h, true);
+    byId('habit-own-list').innerHTML = ownScheduled.map(function (h, index) {
+      return habitCardHtml(h, true, index, ownScheduled.length);
     }).join('') || '<p class="empty-state">Tidak ada kebiasaan pribadi yang dijadwalkan pada tanggal ini. Target bersama tetap masuk ke progres pribadi Anda.</p>';
-    byId('habit-shared-list').innerHTML = partnerScheduled.map(function (h) {
-      return habitCardHtml(h, false);
+    byId('habit-shared-list').innerHTML = partnerScheduled.map(function (h, index) {
+      return habitCardHtml(h, false, index, partnerScheduled.length);
     }).join('') || '<p class="empty-state">Tidak ada kebiasaan pasangan yang dibagikan untuk tanggal ini.</p>';
     var familyScheduled = (result.familyHabits || []).filter(scheduledOnSelectedDate);
-    byId('habit-family-list').innerHTML = familyScheduled.map(familyHabitCardHtml).join('') ||
+    byId('habit-family-list').innerHTML = familyScheduled.map(function (h, index) { return familyHabitCardHtml(h, index, familyScheduled.length); }).join('') ||
       '<p class="empty-state">Belum ada target keluarga bersama. Tambahkan satu melalui formulir dan pilih “Kebiasaan bersama”.</p>';
 
     setMessage('habit-message', 'Menampilkan aktivitas ' + habitDateLabel(result.date) + '.', false);
@@ -653,6 +675,143 @@
         byId('habit-own-list').innerHTML = '<p class="empty-state">Habit belum dapat dimuat. Periksa pendaftaran akun keluarga dan deployment backend.</p>';
         byId('habit-shared-list').innerHTML = '<p class="empty-state">Data pasangan belum dapat dimuat.</p>';
       }
+    });
+  }
+
+  function habitOrderProperty(listKey) {
+    return listKey === 'OWN' ? 'ownHabits' : (listKey === 'SHARED' ? 'sharedHabits' : 'familyHabits');
+  }
+
+  function applyHabitOrderResponse(snapshot, listKey, ids) {
+    var property = habitOrderProperty(listKey);
+    var items = snapshot[property] || [];
+    var byId = new Map(items.map(function (item) { return [String(item.id), item]; }));
+    var ordered = [];
+    var used = new Set();
+    (Array.isArray(ids) ? ids : []).forEach(function (id) {
+      id = String(id);
+      if (byId.has(id) && !used.has(id)) {
+        ordered.push(byId.get(id));
+        used.add(id);
+      }
+    });
+    items.forEach(function (item) {
+      if (!used.has(String(item.id))) ordered.push(item);
+    });
+    snapshot[property] = ordered;
+  }
+
+  function persistHabitOrder(listKey, orderedVisibleIds) {
+    if (!habitData || habitOrderSaving.has(listKey)) return;
+    var snapshot = habitData;
+    var property = habitOrderProperty(listKey);
+    var previousItems = (snapshot[property] || []).slice();
+    var visibleItems = previousItems.filter(scheduledOnSelectedDate);
+    var visibleById = new Map(visibleItems.map(function (item) { return [String(item.id), item]; }));
+    var requested = (orderedVisibleIds || []).map(String);
+    if (requested.length !== visibleById.size || requested.some(function (id) { return !visibleById.has(id); }) ||
+        new Set(requested).size !== requested.length) return;
+
+    var cursor = 0;
+    var visibleSet = new Set(requested);
+    var byId = new Map(visibleItems.map(function (item) { return [String(item.id), item]; }));
+    var reordered = previousItems.map(function (item) {
+      return visibleSet.has(String(item.id)) ? byId.get(requested[cursor++]) : item;
+    });
+    if (reordered.every(function (item, index) { return item.id === previousItems[index].id; })) return;
+
+    snapshot[property] = reordered;
+    habitOrderSaving.add(listKey);
+    renderHabitData(snapshot);
+    setMessage('habit-message', 'Menyimpan urutan kebiasaan...', false);
+
+    rpc('saveHabitOrder', { listKey: listKey, habitIds: requested }).then(function (result) {
+      habitOrderSaving.delete(listKey);
+      if (habitData !== snapshot) return;
+      applyHabitOrderResponse(snapshot, listKey, result && result.habitIds);
+      renderHabitData(snapshot);
+      setMessage('habit-message', '✓ Urutan kebiasaan tersimpan.', false);
+    }).catch(function (error) {
+      habitOrderSaving.delete(listKey);
+      if (habitData !== snapshot) return;
+      snapshot[property] = previousItems;
+      renderHabitData(snapshot);
+      setMessage('habit-message', error.message || 'Urutan belum berhasil disimpan. Urutan sebelumnya dikembalikan.', true);
+    });
+  }
+
+  function moveHabitOrderItem(listKey, id, direction) {
+    if (!habitData || habitOrderSaving.has(listKey)) return;
+    var property = habitOrderProperty(listKey);
+    var visibleIds = (habitData[property] || []).filter(scheduledOnSelectedDate).map(function (item) { return String(item.id); });
+    var index = visibleIds.indexOf(String(id));
+    var target = index + (direction === 'up' ? -1 : 1);
+    if (index < 0 || target < 0 || target >= visibleIds.length) return;
+    var moved = visibleIds[index];
+    visibleIds[index] = visibleIds[target];
+    visibleIds[target] = moved;
+    persistHabitOrder(listKey, visibleIds);
+  }
+
+  function setupHabitOrderList(containerId, listKey) {
+    var container = byId(containerId);
+    if (!container) return;
+    var draggedRow = null;
+
+    container.addEventListener('click', function (event) {
+      var button = event.target.closest('button[data-habit-order-move]');
+      if (!button || button.getAttribute('data-order-list') !== listKey) return;
+      moveHabitOrderItem(listKey, button.getAttribute('data-id'), button.getAttribute('data-habit-order-move'));
+    });
+
+    container.addEventListener('dragstart', function (event) {
+      var handle = event.target.closest('[data-habit-drag="' + listKey + '"]');
+      if (!handle || habitOrderSaving.has(listKey)) {
+        event.preventDefault();
+        return;
+      }
+      draggedRow = handle.closest('[data-order-row="' + listKey + '"]');
+      if (!draggedRow) {
+        event.preventDefault();
+        return;
+      }
+      draggedRow.classList.add('is-dragging');
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', draggedRow.getAttribute('data-order-id') || '');
+      }
+    });
+
+    container.addEventListener('dragover', function (event) {
+      if (!draggedRow) return;
+      var target = event.target.closest('[data-order-row="' + listKey + '"]');
+      if (!target || target === draggedRow) return;
+      event.preventDefault();
+      var rect = target.getBoundingClientRect();
+      var after = event.clientY > rect.top + rect.height / 2;
+      if (after) {
+        if (target.nextSibling !== draggedRow) container.insertBefore(draggedRow, target.nextSibling);
+      } else if (draggedRow.nextSibling !== target) {
+        container.insertBefore(draggedRow, target);
+      }
+    });
+
+    container.addEventListener('drop', function (event) {
+      if (!draggedRow) return;
+      event.preventDefault();
+      var ids = Array.prototype.map.call(container.querySelectorAll('[data-order-row="' + listKey + '"]'), function (row) {
+        return row.getAttribute('data-order-id');
+      });
+      draggedRow.classList.remove('is-dragging');
+      draggedRow = null;
+      persistHabitOrder(listKey, ids);
+    });
+
+    container.addEventListener('dragend', function () {
+      if (!draggedRow) return;
+      draggedRow.classList.remove('is-dragging');
+      draggedRow = null;
+      if (habitData) renderHabitData(habitData);
     });
   }
 
@@ -752,6 +911,10 @@
       setMessage('habit-message', error.message || 'Kebiasaan belum berhasil disimpan.', true);
     });
   });
+
+  setupHabitOrderList('habit-own-list', 'OWN');
+  setupHabitOrderList('habit-shared-list', 'SHARED');
+  setupHabitOrderList('habit-family-list', 'FAMILY');
 
   byId('habit-own-list').addEventListener('change', function (event) {
     var checkbox = event.target.closest('input[data-habit-check="personal"]');
