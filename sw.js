@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'keuangan-keluarga-shell-20261215-habit-checklist-fast1';
+const CACHE_NAME = 'keuangan-keluarga-shell-20261215-habit-order1';
 const APP_SHELL = [
   './',
   './index.html',
   './assets/config.js',
-  './assets/styles.css?v=20261215-habit-checklist-fast1',
-  './assets/app.js?v=20261215-habit-checklist-fast1',
+  './assets/styles.css?v=20261215-habit-order1',
+  './assets/app.js?v=20261215-habit-order1',
   './manifest.webmanifest',
   './assets/icon-192.png',
   './assets/icon-512.png'
