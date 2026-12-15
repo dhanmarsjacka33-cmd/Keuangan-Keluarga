@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261215-speed-pwa1">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261215-habit-checklist-fast1">
 </head>
 <body>
   <div class="app-shell">
@@ -324,13 +324,14 @@
           </details>
         </section>
 
-        <section class="panel habit-panel">
-          <div class="section-heading">
-            <div><p class="eyebrow">SALING MENDUKUNG</p><h2 id="habit-shared-heading">Kebiasaan pasangan</h2><p class="section-hint">Hanya target yang dibagikan. Pasangan sendiri yang menandai pencapaiannya.</p></div>
-          </div>
+        <details class="panel habit-panel habit-shared-panel">
+          <summary class="habit-shared-summary">
+            <span><span class="eyebrow">SALING MENDUKUNG</span><strong id="habit-shared-heading">Kebiasaan pasangan</strong></span>
+            <small>Ketuk untuk melihat</small>
+          </summary>
           <div id="habit-shared-list" class="habit-list"><p class="empty-state">Memuat kebiasaan pasangan...</p></div>
           <div class="habit-support-note">Belum dicatat bukan berarti gagal. Gunakan progres ini untuk saling menyemangati, bukan membandingkan.</div>
-        </section>
+        </details>
       </div>
 
       <section class="panel habit-panel habit-family-panel">
@@ -347,6 +348,6 @@
 
   <iframe id="gas-bridge" title="Koneksi backend Keuangan Keluarga" aria-hidden="true" tabindex="-1"></iframe>
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261215-speed-pwa1"></script>
+  <script src="./assets/app.js?v=20261215-habit-checklist-fast1"></script>
 </body>
 </html>
