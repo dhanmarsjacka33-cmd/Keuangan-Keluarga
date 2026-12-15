@@ -572,10 +572,16 @@
 
     var ownToday = (result.ownHabits || []).filter(scheduledOnSelectedDate);
     var partnerToday = (result.sharedHabits || []).filter(scheduledOnSelectedDate);
-    updateHabitProgress('habit-own', ownToday.filter(function (h) { return h.isDone; }).length,
-      ownToday.length, result.week && result.week.own);
-    updateHabitProgress('habit-partner', partnerToday.filter(function (h) { return h.isDone; }).length,
-      partnerToday.length, result.week && result.week.partner);
+    var familyToday = (result.familyHabits || []).filter(scheduledOnSelectedDate);
+    var ownFamilyDone = familyToday.filter(function (h) { return h.doneByMe; }).length;
+    var partnerFamilyDone = familyToday.filter(function (h) { return h.doneByPartner; }).length;
+    var familyTodayTotal = familyToday.length;
+    updateHabitProgress('habit-own',
+      ownToday.filter(function (h) { return h.isDone; }).length + ownFamilyDone,
+      ownToday.length + familyTodayTotal, result.week && result.week.own);
+    updateHabitProgress('habit-partner',
+      partnerToday.filter(function (h) { return h.isDone; }).length + partnerFamilyDone,
+      partnerToday.length + (result.partnerName ? familyTodayTotal : 0), result.week && result.week.partner);
     updateHabitProgress('habit-family', result.today && result.today.familyDone || 0,
       result.today && result.today.familyTotal || 0, result.week && result.week.family);
 
@@ -583,7 +589,7 @@
     var partnerScheduled = (result.sharedHabits || []).filter(scheduledOnSelectedDate);
     byId('habit-own-list').innerHTML = ownScheduled.map(function (h) {
       return habitCardHtml(h, true);
-    }).join('') || '<p class="empty-state">Tidak ada kebiasaan yang dijadwalkan pada tanggal ini.</p>';
+    }).join('') || '<p class="empty-state">Tidak ada kebiasaan pribadi yang dijadwalkan pada tanggal ini. Target bersama tetap masuk ke progres pribadi Anda.</p>';
     byId('habit-shared-list').innerHTML = partnerScheduled.map(function (h) {
       return habitCardHtml(h, false);
     }).join('') || '<p class="empty-state">Tidak ada kebiasaan pasangan yang dibagikan untuk tanggal ini.</p>';
