@@ -111,6 +111,10 @@ function getHabitData(payload) {
   const mappedOwn = ownHabits.map(h => mapHabit(h, true));
   const mappedShared = sharedHabits.map(h => mapHabit(h, false));
   const mappedFamily = familyHabits.map(mapFamilyHabit);
+  const habitOrderRows = getTableObjects_('HABIT_ORDER');
+  const orderedOwn = applyHabitOrder_(mappedOwn, habitOrderRows, user.email, 'OWN');
+  const orderedShared = applyHabitOrder_(mappedShared, habitOrderRows, user.email, 'SHARED');
+  const orderedFamily = applyHabitOrder_(mappedFamily, habitOrderRows, user.email, 'FAMILY');
   const weekDates = [];
   for (let i = 6; i >= 0; i--) weekDates.push(addHabitDays_(date, -i));
 
@@ -145,9 +149,9 @@ function getHabitData(payload) {
       displayName: String(ownProfile.display_name || user.email)
     },
     partnerName,
-    ownHabits: mappedOwn,
-    sharedHabits: mappedShared,
-    familyHabits: mappedFamily,
+    ownHabits: orderedOwn,
+    sharedHabits: orderedShared,
+    familyHabits: orderedFamily,
     today: {
       ownDone: ownPersonalDone + ownFamilyDone,
       ownTotal: ownPersonalTotal + scheduledFamily.length,
@@ -158,6 +162,141 @@ function getHabitData(payload) {
     },
     week: { own: ownStats, partner: partnerStats, family: familyStats }
   };
+}
+
+/**
+ * Return a user's personal display order for one Habit list.
+ * Missing/new habits are appended without changing existing saved preferences.
+ */
+function applyHabitOrder_(items, orderRows, email, listKey) {
+  const row = (orderRows || []).find(r =>
+    String(r.user_email || '').toLowerCase() === String(email || '').toLowerCase() &&
+    String(r.list_key || '').toUpperCase() === listKey
+  );
+  let savedIds = [];
+  if (row && row.habit_ids_json) {
+    try {
+      const parsed = JSON.parse(String(row.habit_ids_json));
+      if (Array.isArray(parsed)) savedIds = parsed.map(String);
+    } catch (error) {
+      savedIds = [];
+    }
+  }
+
+  const byId = new Map(items.map(item => [String(item.id), item]));
+  const ordered = [];
+  const included = new Set();
+  savedIds.forEach(id => {
+    if (byId.has(id) && !included.has(id)) {
+      ordered.push(byId.get(id));
+      included.add(id);
+    }
+  });
+  items.forEach(item => {
+    const id = String(item.id);
+    if (!included.has(id)) {
+      ordered.push(item);
+      included.add(id);
+    }
+  });
+  return ordered;
+}
+
+/**
+ * Save only the current user's view order. The order is a preference and is
+ * deliberately separate from HABITS ownership and completion history.
+ */
+function saveHabitOrder(payload) {
+  const user = getCurrentUser_();
+  const d = payload || {};
+  const listKey = String(d.listKey || '').toUpperCase();
+  if (!['OWN', 'SHARED', 'FAMILY'].includes(listKey)) {
+    throw new Error('Jenis daftar kebiasaan tidak valid.');
+  }
+
+  const incomingIds = Array.isArray(d.habitIds) ? d.habitIds.map(id => String(id || '').trim()).filter(Boolean) : [];
+  if (incomingIds.length > 300) throw new Error('Daftar kebiasaan terlalu banyak untuk disusun.');
+  if (new Set(incomingIds).size !== incomingIds.length) throw new Error('Urutan kebiasaan mengandung data ganda.');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const eligibleHabits = getTableObjects_('HABITS').filter(h => {
+      if (!isActiveRow_(h)) return false;
+      const owner = String(h.owner_email || '').toLowerCase();
+      const scope = String(h.habit_scope || 'PERSONAL').toUpperCase();
+      if (listKey === 'OWN') return scope === 'PERSONAL' && owner === user.email;
+      if (listKey === 'SHARED') {
+        return scope === 'PERSONAL' && owner !== user.email &&
+          String(h.visibility || '').toUpperCase() === 'SHARED';
+      }
+      return scope === 'FAMILY';
+    });
+    const eligibleIds = eligibleHabits.map(h => String(h.habit_id || '')).filter(Boolean);
+    const eligibleSet = new Set(eligibleIds);
+    incomingIds.forEach(id => {
+      if (!eligibleSet.has(id)) throw new Error('Ada kebiasaan yang tidak termasuk daftar ini. Muat ulang Habit lalu coba lagi.');
+    });
+
+    const email = String(user.email || '').toLowerCase();
+    const orderId = email + '|' + listKey;
+    const orderRows = getTableObjects_('HABIT_ORDER');
+    const existing = orderRows.find(r => String(r.order_id || '') === orderId);
+    let baseOrder = [];
+    if (existing && existing.habit_ids_json) {
+      try {
+        const parsed = JSON.parse(String(existing.habit_ids_json));
+        if (Array.isArray(parsed)) baseOrder = parsed.map(String);
+      } catch (error) {
+        baseOrder = [];
+      }
+    }
+
+    const baseSeen = new Set();
+    baseOrder = baseOrder.filter(id => {
+      if (!eligibleSet.has(id) || baseSeen.has(id)) return false;
+      baseSeen.add(id);
+      return true;
+    });
+    eligibleIds.forEach(id => {
+      if (!baseSeen.has(id)) {
+        baseOrder.push(id);
+        baseSeen.add(id);
+      }
+    });
+
+    const incomingSet = new Set(incomingIds);
+    let incomingIndex = 0;
+    const mergedOrder = baseOrder.map(id => {
+      if (!incomingSet.has(id)) return id;
+      const replacement = incomingIds[incomingIndex];
+      incomingIndex += 1;
+      return replacement;
+    });
+    while (incomingIndex < incomingIds.length) {
+      mergedOrder.push(incomingIds[incomingIndex]);
+      incomingIndex += 1;
+    }
+
+    const now = new Date();
+    if (existing) {
+      updateHabitRowFields_('HABIT_ORDER', 'order_id', orderId, {
+        habit_ids_json: JSON.stringify(mergedOrder),
+        updated_at: now
+      });
+    } else {
+      appendObject_('HABIT_ORDER', {
+        order_id: orderId,
+        user_email: email,
+        list_key: listKey,
+        habit_ids_json: JSON.stringify(mergedOrder),
+        updated_at: now
+      });
+    }
+    return { ok: true, listKey, habitIds: mergedOrder };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function saveHabit(payload) {
