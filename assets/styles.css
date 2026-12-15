@@ -328,3 +328,12 @@ footer { margin-top: 23px; padding-top: 13px; border-top: 1px solid var(--line);
 .habit-scope-option input:checked + span strong { color: var(--green-dark); }
 .habit-scope-option input:checked + span small { color: #567567; }
 .habit-scope-option input:focus-visible + span { outline: 2px solid #70a990; outline-offset: 2px; }
+
+/* PWA install control */
+.topbar-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.install-button { min-height: 40px; padding: 8px 12px; border: 1px solid #cfe1d5; border-radius: 11px; background: #eaf4ee; color: var(--green-dark); font-size: .72rem; font-weight: 850; cursor: pointer; }
+.install-button:active { transform: translateY(1px); }
+@media (max-width: 420px) {
+  .topbar-actions { gap: 6px; }
+  .install-button { min-height: 38px; padding: 7px 9px; font-size: .66rem; }
+}
