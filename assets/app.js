@@ -465,6 +465,7 @@
   // ----- Habit Keluarga -----
   var habitData = null;
   var editingHabitId = '';
+  var habitSaving = new Set();
   var habitDayNames = { 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab', 7: 'Min' };
 
   function habitDateLabel(value) {
@@ -492,60 +493,100 @@
   }
 
   function habitCardHtml(habit, mine) {
-    var status = habit.isDone
-      ? '<span class="habit-status is-done">✓ Selesai</span>'
-      : '<span class="habit-status">Belum dicatat</span>';
-    var visibility = mine
-      ? '<span class="habit-visibility">' + (habit.visibility === 'PRIVATE' ? 'Pribadi' : 'Dibagikan') + '</span>'
-      : '<span class="habit-visibility">Dibagikan</span>';
-    var controls = '';
-    if (mine) {
-      controls = '<div class="habit-card-actions">' +
-        '<button type="button" class="habit-toggle ' + (habit.isDone ? 'is-complete' : '') +
-          '" data-habit-action="toggle" data-id="' + escapeHtml(habit.id) + '" data-done="' +
-          (habit.isDone ? 'false' : 'true') + '">' + (habit.isDone ? 'Batalkan tanda' : 'Tandai selesai') + '</button>' +
-        '<button type="button" class="habit-mini-action" data-habit-action="edit" data-id="' + escapeHtml(habit.id) + '">Edit</button>' +
-        '<button type="button" class="habit-mini-action is-danger" data-habit-action="archive" data-id="' + escapeHtml(habit.id) + '">Arsipkan</button>' +
-      '</div>';
-    }
-    return '<article class="habit-card ' + (habit.isDone ? 'is-complete' : '') + '">' +
-      '<div class="habit-card-head"><span class="habit-category">' + escapeHtml(habit.categoryLabel) +
-      '</span>' + visibility + '</div>' +
-      '<div class="habit-card-title-row"><strong>' + escapeHtml(habit.name) + '</strong>' + status + '</div>' +
-      (habit.description ? '<p class="habit-description">' + escapeHtml(habit.description) + '</p>' : '') +
-      '<small class="habit-schedule">Jadwal: ' + escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small>' +
-      controls + '</article>';
+    var visibility = mine ? (habit.visibility === 'PRIVATE' ? 'Pribadi' : 'Dibagikan') : 'Dibagikan pasangan';
+    var saving = habitSaving.has('personal:' + habit.id);
+    var actions = mine
+      ? '<div class="habit-row-actions"><button type="button" class="habit-mini-action" data-habit-action="edit" data-id="' + escapeHtml(habit.id) + '">Edit</button>' +
+        '<button type="button" class="habit-mini-action is-danger" data-habit-action="archive" data-id="' + escapeHtml(habit.id) + '">Arsip</button></div>'
+      : '';
+    return '<article class="habit-row ' + (habit.isDone ? 'is-complete' : '') + '">' +
+      '<label class="habit-checkline"><input class="habit-checkbox" type="checkbox" data-habit-check="personal" data-id="' + escapeHtml(habit.id) +
+      '" aria-label="Tandai ' + escapeHtml(habit.name) + ' selesai" ' + (habit.isDone ? 'checked ' : '') +
+      ((!mine || saving) ? 'disabled ' : '') + '><span class="habit-row-copy"><strong>' + escapeHtml(habit.name) +
+      '</strong><small>' + escapeHtml(habit.categoryLabel) + ' · ' + escapeHtml(visibility) + ' · ' +
+      escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small></span></label>' + actions + '</article>';
   }
 
   function familyHabitCardHtml(habit) {
-    var myStatus = habit.doneByMe
-      ? '<span class="family-person-status is-done">✓ Selesai</span>'
-      : '<span class="family-person-status">Belum</span>';
-    var partnerStatus = habit.partnerExists
-      ? (habit.doneByPartner
-          ? '<span class="family-person-status is-done">✓ Selesai</span>'
-          : '<span class="family-person-status">Belum</span>')
-      : '<span class="family-person-status">Akun pasangan belum aktif</span>';
-    var actions = '<button type="button" class="habit-toggle ' + (habit.doneByMe ? 'is-complete' : '') +
-      '" data-family-action="toggle" data-id="' + escapeHtml(habit.id) + '" data-done="' +
-      (habit.doneByMe ? 'false' : 'true') + '">' + (habit.doneByMe ? 'Batalkan tanda saya' : 'Tandai saya selesai') + '</button>';
-    if (habit.createdByMe) {
-      actions += '<button type="button" class="habit-mini-action" data-family-action="edit" data-id="' +
-        escapeHtml(habit.id) + '">Edit</button>' +
-        '<button type="button" class="habit-mini-action is-danger" data-family-action="archive" data-id="' +
-        escapeHtml(habit.id) + '">Arsipkan</button>';
+    var saving = habitSaving.has('family:' + habit.id);
+    var ownCheck = '<label class="family-check-item"><span>' + escapeHtml(habit.myName || 'Saya') +
+      '</span><input type="checkbox" data-habit-check="family" data-id="' + escapeHtml(habit.id) +
+      '" aria-label="Tandai kebiasaan bersama saya selesai" ' + (habit.doneByMe ? 'checked ' : '') +
+      (saving ? 'disabled ' : '') + '></label>';
+    var partnerCheck = habit.partnerExists
+      ? '<label class="family-check-item"><span>' + escapeHtml(habit.partnerName || 'Pasangan') +
+        '</span><input type="checkbox" aria-label="Status kebiasaan pasangan" ' +
+        (habit.doneByPartner ? 'checked ' : '') + 'disabled></label>'
+      : '<small class="family-no-partner">Akun pasangan belum aktif</small>';
+    var actions = habit.createdByMe
+      ? '<div class="family-row-actions"><button type="button" class="habit-mini-action" data-family-action="edit" data-id="' +
+        escapeHtml(habit.id) + '">Edit</button><button type="button" class="habit-mini-action is-danger" data-family-action="archive" data-id="' +
+        escapeHtml(habit.id) + '">Arsip</button></div>'
+      : '';
+    return '<article class="family-habit-row"><div class="family-habit-copy"><strong>' + escapeHtml(habit.name) +
+      '</strong><small>' + escapeHtml(habit.categoryLabel) + ' · ' + escapeHtml(habitDaysLabel(habit.frequencyDays)) +
+      '</small></div><div class="family-checks">' + ownCheck + partnerCheck + '</div>' + actions + '</article>';
+  }
+
+  function adjustHabitStat(stat, delta) {
+    if (!stat) return;
+    stat.completed = Math.max(0, Math.min(Number(stat.scheduled || 0), Number(stat.completed || 0) + delta));
+    stat.rate = stat.scheduled ? Math.round(stat.completed / stat.scheduled * 100) : 0;
+  }
+
+  function updateHabitCompletionSnapshot(snapshot, scope, id, done) {
+    var personal = scope === 'personal';
+    var list = personal ? (snapshot.ownHabits || []) : (snapshot.familyHabits || []);
+    var habit = list.find(function (item) { return item.id === id; });
+    if (!habit) return null;
+    var previous = personal ? Boolean(habit.isDone) : Boolean(habit.doneByMe);
+    if (previous === done) return null;
+    if (personal) {
+      habit.isDone = done;
+      adjustHabitStat(snapshot.week && snapshot.week.own, done ? 1 : -1);
+    } else {
+      habit.doneByMe = done;
+      adjustHabitStat(snapshot.week && snapshot.week.own, done ? 1 : -1);
+      adjustHabitStat(snapshot.week && snapshot.week.family, done ? 1 : -1);
+      if (snapshot.today) {
+        snapshot.today.familyDone = Math.max(0, Math.min(Number(snapshot.today.familyTotal || 0),
+          Number(snapshot.today.familyDone || 0) + (done ? 1 : -1)));
+      }
     }
-    return '<article class="family-habit-card">' +
-      '<div class="habit-card-head"><span class="habit-category">' + escapeHtml(habit.categoryLabel) +
-      '</span><span class="habit-visibility">Bersama</span></div>' +
-      '<strong class="family-habit-name">' + escapeHtml(habit.name) + '</strong>' +
-      (habit.description ? '<p class="habit-description">' + escapeHtml(habit.description) + '</p>' : '') +
-      '<small class="habit-schedule">Jadwal: ' + escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small>' +
-      '<div class="family-checkins">' +
-        '<div><span>' + escapeHtml(habit.myName) + '</span>' + myStatus + '</div>' +
-        (habit.partnerExists ? '<div><span>' + escapeHtml(habit.partnerName) + '</span>' + partnerStatus + '</div>' : '') +
-      '</div>' +
-      '<div class="habit-card-actions">' + actions + '</div></article>';
+    if (snapshot.today) {
+      snapshot.today.ownDone = Math.max(0, Math.min(Number(snapshot.today.ownTotal || 0),
+        Number(snapshot.today.ownDone || 0) + (done ? 1 : -1)));
+    }
+    return { previous: previous };
+  }
+
+  function releaseHabitCheckControl(scope, id) {
+    document.querySelectorAll('input[data-habit-check="' + scope + '"]').forEach(function (input) {
+      if (input.getAttribute('data-id') === id) input.disabled = false;
+    });
+  }
+
+  function saveHabitCheck(scope, id, done) {
+    if (!habitData) return;
+    var snapshot = habitData;
+    var savingKey = scope + ':' + id;
+    if (habitSaving.has(savingKey)) return;
+    var change = updateHabitCompletionSnapshot(snapshot, scope, id, done);
+    if (!change) return;
+    habitSaving.add(savingKey);
+    renderHabitData(snapshot);
+    setMessage('habit-message', 'Menyimpan pencapaian...', false);
+    rpc('setHabitCompletion', { habitId: id, date: snapshot.date, done: done }).then(function () {
+      habitSaving.delete(savingKey);
+      releaseHabitCheckControl(scope, id);
+      if (habitData === snapshot) setMessage('habit-message', '✓ Pencapaian tersimpan.', false);
+    }).catch(function (error) {
+      if (habitData === snapshot) updateHabitCompletionSnapshot(snapshot, scope, id, change.previous);
+      habitSaving.delete(savingKey);
+      if (habitData === snapshot) renderHabitData(snapshot);
+      releaseHabitCheckControl(scope, id);
+      setMessage('habit-message', error.message || 'Pencapaian belum berhasil disimpan. Status telah dikembalikan.', true);
+    });
   }
 
   function selectedHabitScope() {
@@ -712,6 +753,12 @@
     });
   });
 
+  byId('habit-own-list').addEventListener('change', function (event) {
+    var checkbox = event.target.closest('input[data-habit-check="personal"]');
+    if (!checkbox) return;
+    saveHabitCheck('personal', checkbox.getAttribute('data-id'), checkbox.checked);
+  });
+
   byId('habit-own-list').addEventListener('click', function (event) {
     var button = event.target.closest('button[data-habit-action]');
     if (!button || !habitData) return;
@@ -719,11 +766,7 @@
     var action = button.getAttribute('data-habit-action');
     var habit = (habitData.ownHabits || []).find(function (item) { return item.id === id; });
     if (!habit) return;
-
-    if (action === 'edit') {
-      editHabit(habit);
-      return;
-    }
+    if (action === 'edit') { editHabit(habit); return; }
     if (action === 'archive') {
       if (!window.confirm('Arsipkan kebiasaan ini? Riwayat pencapaiannya tetap disimpan, tetapi target tidak lagi muncul pada daftar harian.')) return;
       button.disabled = true;
@@ -733,22 +776,6 @@
       }).catch(function (error) {
         button.disabled = false;
         setMessage('habit-message', error.message || 'Kebiasaan belum berhasil diarsipkan.', true);
-      });
-      return;
-    }
-    if (action === 'toggle') {
-      var done = button.getAttribute('data-done') === 'true';
-      button.disabled = true;
-      rpc('setHabitCompletion', {
-        habitId: id,
-        date: byId('habit-date').value || todayString(),
-        done: done
-      }).then(function () {
-        setMessage('habit-message', done ? '✓ Pencapaian hari ini dicatat.' : 'Tanda selesai dibatalkan. Status kembali menjadi belum dicatat.', false);
-        loadHabitData({ silent: true });
-      }).catch(function (error) {
-        button.disabled = false;
-        setMessage('habit-message', error.message || 'Status kebiasaan belum berhasil diperbarui.', true);
       });
     }
   });
@@ -957,6 +984,12 @@
   });
 
 
+  byId('habit-family-list').addEventListener('change', function (event) {
+    var checkbox = event.target.closest('input[data-habit-check="family"]');
+    if (!checkbox) return;
+    saveHabitCheck('family', checkbox.getAttribute('data-id'), checkbox.checked);
+  });
+
   byId('habit-family-list').addEventListener('click', function (event) {
     var button = event.target.closest('button[data-family-action]');
     if (!button || !habitData) return;
@@ -964,12 +997,7 @@
     var action = button.getAttribute('data-family-action');
     var habit = (habitData.familyHabits || []).find(function (item) { return item.id === id; });
     if (!habit) return;
-
-    if (action === 'edit') {
-      if (!habit.createdByMe) return;
-      editHabit(habit);
-      return;
-    }
+    if (action === 'edit') { if (!habit.createdByMe) return; editHabit(habit); return; }
     if (action === 'archive') {
       if (!habit.createdByMe) return;
       if (!window.confirm('Arsipkan target bersama ini? Riwayat pencapaian Suami dan Istri tetap disimpan.')) return;
@@ -980,22 +1008,6 @@
       }).catch(function (error) {
         button.disabled = false;
         setMessage('habit-message', error.message || 'Target belum berhasil diarsipkan.', true);
-      });
-      return;
-    }
-    if (action === 'toggle') {
-      var done = button.getAttribute('data-done') === 'true';
-      button.disabled = true;
-      rpc('setHabitCompletion', {
-        habitId: id,
-        date: byId('habit-date').value || todayString(),
-        done: done
-      }).then(function () {
-        setMessage('habit-message', done ? '✓ Pencapaian Anda dicatat untuk target bersama.' : 'Tanda selesai Anda dibatalkan.', false);
-        loadHabitData({ silent: true });
-      }).catch(function (error) {
-        button.disabled = false;
-        setMessage('habit-message', error.message || 'Status target bersama belum berhasil diperbarui.', true);
       });
     }
   });
