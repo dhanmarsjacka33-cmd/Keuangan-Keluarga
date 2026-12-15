@@ -418,3 +418,30 @@ footer { margin-top: 23px; padding-top: 13px; border-top: 1px solid var(--line);
   .habit-summary-card > p { font-size: .5rem; }
   .habit-row-actions { gap: 3px; }
 }
+
+
+/* Habit order controls */
+.habit-order-hint { margin: 2px 0 7px; color: var(--muted); font-size: .6rem; line-height: 1.4; }
+.habit-row-tools, .family-row-tools { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 0 auto; }
+.habit-order-tools { display: inline-flex; align-items: center; gap: 3px; }
+.habit-reorder-handle, .habit-order-moves button {
+  display: inline-grid; min-width: 25px; min-height: 27px; place-items: center;
+  padding: 3px 5px; border: 1px solid var(--line); border-radius: 7px;
+  background: #fff; color: #65756d; font-size: .72rem; font-weight: 850; cursor: pointer;
+}
+.habit-reorder-handle { cursor: grab; font-size: 1rem; line-height: 1; touch-action: none; }
+.habit-reorder-handle:active { cursor: grabbing; }
+.habit-order-moves { display: inline-flex; flex-direction: column; gap: 2px; }
+.habit-order-moves button { min-width: 24px; min-height: 16px; padding: 0 4px; font-size: .62rem; line-height: 1; }
+.habit-order-tools button:disabled { opacity: .35; cursor: default; }
+.habit-row.is-dragging, .family-habit-row.is-dragging { opacity: .45; outline: 1px dashed #8eb8a0; outline-offset: -2px; }
+.family-habit-right { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.family-row-tools { gap: 5px; }
+@media (max-width: 560px) {
+  .habit-row { gap: 5px; }
+  .habit-row-tools { gap: 4px; }
+  .habit-row-actions { gap: 3px; }
+  .habit-row-actions .habit-mini-action { padding-inline: 5px; }
+  .family-habit-right { justify-content: flex-start; }
+  .family-row-tools { justify-content: flex-start; }
+}
