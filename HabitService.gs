@@ -328,11 +328,11 @@ function normalizeHabitDate_(value) {
     date = Utilities.formatDate(value, APP_CONFIG.timezone, 'yyyy-MM-dd');
   } else {
     const raw = String(value).trim();
-    // Preserve date-only and ISO date values exactly; parsing a date-only ISO
-    // string through UTC can shift the calendar day for some time zones.
-    const isoMatch = raw.match(/^(\d{4}-\d{2}-\d{2})(?:$|T)/);
-    if (isoMatch) {
-      date = isoMatch[1];
+    // Date-only values are already calendar dates. Timestamps are parsed as
+    // instants and formatted in the application's Asia/Jakarta time zone.
+    const dateOnlyMatch = raw.match(/^(\d{4}-\d{2}-\d{2})$/);
+    if (dateOnlyMatch) {
+      date = dateOnlyMatch[1];
     } else {
       const parsed = new Date(raw);
       if (isNaN(parsed.getTime())) throw new Error('Tanggal habit tidak valid.');
