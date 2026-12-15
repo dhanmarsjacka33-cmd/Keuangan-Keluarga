@@ -5,8 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#153d35">
   <meta name="description" content="Catat, telusuri, dan kelola keuangan keluarga.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Keuangan Keluarga">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261214-6-joint-choice">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261215-speed-pwa1">
 </head>
 <body>
   <div class="app-shell">
@@ -19,7 +25,10 @@
           <p id="profile" class="muted">Memeriksa akun Google...</p>
         </div>
       </div>
-      <button id="refresh" class="icon-button" type="button" aria-label="Perbarui data" title="Perbarui data" disabled>↻</button>
+      <div class="topbar-actions">
+        <button id="install-app" class="install-button" type="button">Pasang aplikasi</button>
+        <button id="refresh" class="icon-button" type="button" aria-label="Perbarui data" title="Perbarui data" disabled>↻</button>
+      </div>
     </header>
 
     <section class="connection-banner" aria-live="polite">
@@ -338,6 +347,6 @@
 
   <iframe id="gas-bridge" title="Koneksi backend Keuangan Keluarga" aria-hidden="true" tabindex="-1"></iframe>
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261214-6-joint-choice"></script>
+  <script src="./assets/app.js?v=20261215-speed-pwa1"></script>
 </body>
 </html>
