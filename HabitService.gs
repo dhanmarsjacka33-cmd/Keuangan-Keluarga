@@ -114,17 +114,29 @@ function getHabitData(payload) {
   const weekDates = [];
   for (let i = 6; i >= 0; i--) weekDates.push(addHabitDays_(date, -i));
 
-  const ownStats = calculateHabitStats_(ownHabits, visibleLogs, weekDates);
-  const partnerStats = calculateHabitStats_(sharedHabits, visibleLogs, weekDates);
+  const ownStats = calculateHabitStats_(ownHabits, familyHabits, visibleLogs, weekDates, user.email);
+  const partnerStats = partnerEmail
+    ? calculateHabitStats_(sharedHabits, familyHabits, visibleLogs, weekDates, partnerEmail)
+    : { completed: 0, scheduled: 0, rate: 0 };
   const familyStats = calculateFamilyHabitStats_(familyHabits, visibleLogs, weekDates, familyMemberEmails);
   const scheduledFamily = familyHabits.filter(h => isHabitScheduled_(normalizeHabitDays_(h.frequency_days), date));
   let familyDone = 0;
+  let ownFamilyDone = 0;
+  let partnerFamilyDone = 0;
   scheduledFamily.forEach(h => {
     familyMemberEmails.forEach(email => {
       const log = logMap[String(h.habit_id) + '|' + date + '|' + email];
-      if (log && String(log.status || '') === 'DONE') familyDone += 1;
+      if (log && String(log.status || '') === 'DONE') {
+        familyDone += 1;
+        if (email === user.email) ownFamilyDone += 1;
+        if (email === partnerEmail) partnerFamilyDone += 1;
+      }
     });
   });
+  const ownPersonalDone = mappedOwn.filter(h => isHabitScheduled_(h.frequencyDays, date) && h.isDone).length;
+  const ownPersonalTotal = mappedOwn.filter(h => isHabitScheduled_(h.frequencyDays, date)).length;
+  const partnerPersonalDone = mappedShared.filter(h => isHabitScheduled_(h.frequencyDays, date) && h.isDone).length;
+  const partnerPersonalTotal = mappedShared.filter(h => isHabitScheduled_(h.frequencyDays, date)).length;
 
   return {
     date,
@@ -137,10 +149,10 @@ function getHabitData(payload) {
     sharedHabits: mappedShared,
     familyHabits: mappedFamily,
     today: {
-      ownDone: mappedOwn.filter(h => isHabitScheduled_(h.frequencyDays, date) && h.isDone).length,
-      ownTotal: mappedOwn.filter(h => isHabitScheduled_(h.frequencyDays, date)).length,
-      partnerDone: mappedShared.filter(h => isHabitScheduled_(h.frequencyDays, date) && h.isDone).length,
-      partnerTotal: mappedShared.filter(h => isHabitScheduled_(h.frequencyDays, date)).length,
+      ownDone: ownPersonalDone + ownFamilyDone,
+      ownTotal: ownPersonalTotal + scheduledFamily.length,
+      partnerDone: partnerPersonalDone + partnerFamilyDone,
+      partnerTotal: partnerPersonalTotal + (partnerEmail ? scheduledFamily.length : 0),
       familyDone,
       familyTotal: scheduledFamily.length * familyMemberEmails.length
     },
@@ -307,8 +319,28 @@ function archiveHabit(payload) {
 }
 
 function normalizeHabitDate_(value) {
-  const date = String(value || Utilities.formatDate(new Date(), APP_CONFIG.timezone, 'yyyy-MM-dd')).trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Tanggal habit tidak valid.');
+  const fallback = Utilities.formatDate(new Date(), APP_CONFIG.timezone, 'yyyy-MM-dd');
+  if (value === null || value === undefined || value === '') value = fallback;
+
+  let date = '';
+  if (value instanceof Date) {
+    if (isNaN(value.getTime())) throw new Error('Tanggal habit tidak valid.');
+    date = Utilities.formatDate(value, APP_CONFIG.timezone, 'yyyy-MM-dd');
+  } else {
+    const raw = String(value).trim();
+    // Preserve date-only and ISO date values exactly; parsing a date-only ISO
+    // string through UTC can shift the calendar day for some time zones.
+    const isoMatch = raw.match(/^(\\d{4}-\\d{2}-\\d{2})(?:$|T)/);
+    if (isoMatch) {
+      date = isoMatch[1];
+    } else {
+      const parsed = new Date(raw);
+      if (isNaN(parsed.getTime())) throw new Error('Tanggal habit tidak valid.');
+      date = Utilities.formatDate(parsed, APP_CONFIG.timezone, 'yyyy-MM-dd');
+    }
+  }
+
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new Error('Tanggal habit tidak valid.');
   const parts = date.split('-').map(Number);
   const check = new Date(parts[0], parts[1] - 1, parts[2]);
   if (check.getFullYear() !== parts[0] || check.getMonth() !== parts[1] - 1 || check.getDate() !== parts[2]) {
@@ -334,7 +366,7 @@ function addHabitDays_(date, offset) {
   return Utilities.formatString('%04d-%02d-%02d', value.getFullYear(), value.getMonth() + 1, value.getDate());
 }
 
-function calculateHabitStats_(habits, logs, dates) {
+function calculateHabitStats_(personalHabits, familyHabits, logs, dates, memberEmail) {
   const doneMap = {};
   logs.forEach(log => {
     if (String(log.status || '') === 'DONE') {
@@ -343,9 +375,12 @@ function calculateHabitStats_(habits, logs, dates) {
       doneMap[key] = true;
     }
   });
+
   let scheduled = 0;
   let completed = 0;
-  habits.forEach(habit => {
+
+  // Personal habits count against their own creator's check-in.
+  personalHabits.forEach(habit => {
     const days = normalizeHabitDays_(habit.frequency_days);
     const owner = String(habit.owner_email || '').toLowerCase();
     dates.forEach(date => {
@@ -354,6 +389,18 @@ function calculateHabitStats_(habits, logs, dates) {
       if (doneMap[String(habit.habit_id) + '|' + date + '|' + owner]) completed += 1;
     });
   });
+
+  // A joint habit also contributes one individual target to each member's
+  // own progress, using only that member's independent completion log.
+  familyHabits.forEach(habit => {
+    const days = normalizeHabitDays_(habit.frequency_days);
+    dates.forEach(date => {
+      if (!isHabitScheduled_(days, date)) return;
+      scheduled += 1;
+      if (doneMap[String(habit.habit_id) + '|' + date + '|' + memberEmail]) completed += 1;
+    });
+  });
+
   return {
     completed,
     scheduled,
