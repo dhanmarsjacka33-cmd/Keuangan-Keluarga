@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'keuangan-keluarga-shell-20261215-v1';
+const CACHE_NAME = 'keuangan-keluarga-shell-20261215-habit-date-progress2';
 const APP_SHELL = [
   './',
   './index.html',
