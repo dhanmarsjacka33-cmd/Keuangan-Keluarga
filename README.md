@@ -33,3 +33,9 @@ Jangan masukkan ID spreadsheet, token, password, email pribadi, atau data transa
 GitHub Pages adalah website publik. Jangan meletakkan data keluarga di frontend atau di file repository. Bila akun GitHub menggunakan paket Free, repository untuk GitHub Pages harus public; source code website akan dapat dibaca publik. Pertimbangkan hal ini sebelum mengaktifkan Pages.
 
 Fondasi kode ini belum diverifikasi melalui deployment dan pengujian langsung di Apps Script. Gunakan data dummy sampai seluruh skenario uji lulus.
+
+
+## PWA / pemasangan di HP
+- Aplikasi dapat dipasang melalui Chrome Android menggunakan tombol **Pasang aplikasi** atau menu browser **Instal aplikasi / Tambahkan ke layar utama**.
+- Kerangka HTML, CSS, JavaScript, konfigurasi backend, manifest, dan ikon disimpan melalui service worker agar halaman dapat dibuka kembali saat offline.
+- Pencatatan transaksi dan kebiasaan tetap membutuhkan internet karena penyimpanan utama berada di Google Apps Script dan Google Sheets. Mode offline belum menyimpan transaksi lokal untuk sinkronisasi tertunda.
