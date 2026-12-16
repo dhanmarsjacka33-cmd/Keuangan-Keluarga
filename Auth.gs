@@ -1,81 +1,51 @@
 /**
- * GAS no longer serves the user interface.
- * It serves a small HTML bridge used by the GitHub Pages frontend.
- */
-/**
- * Google Apps Script is the top-level app shell. It embeds the GitHub Pages
- * frontend and relays its allowlisted RPC requests through google.script.run.
- * This avoids embedding an Apps Script Web App inside a cross-origin iframe.
+ * Apps Script entry points:
+ * - ?bridge=1&nonce=... : hidden RPC frame used by the installable GitHub Pages PWA.
+ * - ?setup=1 : account diagnostics page.
+ * - /exec : redirects users to the installable frontend origin.
  */
 function doGet(e) {
-  const template = HtmlService.createTemplateFromFile('Bridge');
-  template.frontendOrigins = KK_APP_CONFIG.frontendOrigins;
-  template.frontendUrl = KK_APP_CONFIG.frontendUrl;
-  template.appUrl = ScriptApp.getService().getUrl();
-  template.isSetupPage = Boolean(e && e.parameter && e.parameter.setup === '1');
+  const params = (e && e.parameter) || {};
 
-  // The GAS host owns this nonce and passes it to the GitHub Pages child frame.
-  template.bridgeNonce = Utilities.getUuid().replace(/-/g, '').toLowerCase();
-
-  return template.evaluate()
-    .setTitle(KK_APP_CONFIG.name)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-}
-
-/**
- * The only RPC entry point exposed to the bridge.
- * Keep this allowlist explicit; never call an arbitrary function name sent by the browser.
- * Each routed service performs its own server-side identity and input validation.
- */
-/**
- * Safe, self-only connection diagnostics for first-time family members.
- * This exposes only the current visitor's own email and access flags.
- */
-function getLoginDiagnostics() {
-  const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
-  const properties = PropertiesService.getScriptProperties();
-  const allowedEmails = String(properties.getProperty(KK_APP_CONFIG.allowedEmailsProperty) || '')
-    .split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
-  const result = {
-    email: email,
-    emailReadable: Boolean(email),
-    allowed: false,
-    profileFound: false,
-    databaseReadable: false,
-    ready: false,
-    message: ''
-  };
-
-  if (!email) {
-    result.message = 'Google belum memberikan identitas akun. Pastikan istri login ke akun Google miliknya, lalu buka halaman Hubungkan akun Google secara langsung dan tekan tombol periksa akses.';
-    return result;
-  }
-
-  result.allowed = allowedEmails.includes(email);
-  if (!result.allowed) {
-    result.message = 'Akun Google yang sedang digunakan belum masuk daftar anggota aplikasi. Admin keluarga perlu mendaftarkan akun ini.';
-    return result;
-  }
-
-  try {
-    const profile = getTableObjects_('USERS').find(row =>
-      String(row.email || '').trim().toLowerCase() === email
-    );
-    result.databaseReadable = true;
-    result.profileFound = Boolean(profile && isActiveRow_(profile));
-    if (!result.profileFound) {
-      result.message = 'Akun sudah diizinkan, tetapi profilnya belum aktif/terdaftar pada tabel USERS. Admin keluarga perlu memeriksa pendaftaran anggota.';
-      return result;
+  if (params.bridge === '1') {
+    const nonce = String(params.nonce || '');
+    if (!/^[a-f0-9]{32}$/i.test(nonce)) {
+      return HtmlService.createHtmlOutput('Koneksi aplikasi tidak valid. Muat ulang aplikasi dari halaman resminya.');
     }
-  } catch (error) {
-    result.message = 'Akun sudah dikenali, tetapi belum dapat membaca database. Pastikan spreadsheet Keuangan Keluarga dibagikan sebagai Editor kepada akun ini. Detail: ' +
-      String(error && error.message || error);
-    return result;
+
+    const bridge = HtmlService.createTemplateFromFile('RpcBridge');
+    bridge.frontendOrigins = KK_APP_CONFIG.frontendOrigins;
+    bridge.bridgeNonce = nonce;
+
+    return bridge.evaluate()
+      .setTitle(KK_APP_CONFIG.name + ' - Koneksi')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
 
-  result.ready = true;
-  result.message = 'Akun Google dikenali, sudah terdaftar, dan dapat membaca database. Sedang memeriksa koneksi aplikasi...';
-  return result;
+  if (params.setup === '1') {
+    const template = HtmlService.createTemplateFromFile('Bridge');
+    template.frontendOrigins = KK_APP_CONFIG.frontendOrigins;
+    template.frontendUrl = KK_APP_CONFIG.frontendUrl;
+    template.appUrl = ScriptApp.getService().getUrl();
+    template.isSetupPage = true;
+    template.bridgeNonce = Utilities.getUuid().replace(/-/g, '').toLowerCase();
+
+    return template.evaluate()
+      .setTitle(KK_APP_CONFIG.name)
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
+
+  const target = JSON.stringify(KK_APP_CONFIG.frontendUrl);
+  const html = '<!doctype html><html lang="id"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>' + KK_APP_CONFIG.name + '</title></head><body>' +
+    '<p>Membuka Keuangan Keluarga...</p>' +
+    '<p><a href="' + KK_APP_CONFIG.frontendUrl + '">Buka aplikasi</a></p>' +
+    '<script>window.location.replace(' + target + ');</script>' +
+    '</body></html>';
+
+  return HtmlService.createHtmlOutput(html).setTitle(KK_APP_CONFIG.name);
 }
 
 function rpc(method, payload) {
