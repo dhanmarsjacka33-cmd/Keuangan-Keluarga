@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'keuangan-keluarga-pwa-20261216-email-code-login5';
+const CACHE_NAME = 'keuangan-keluarga-pwa-20261216-email-code-login6';
 const APP_SHELL = [
   './',
   './index.html',
