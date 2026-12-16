@@ -8,6 +8,11 @@
   var bridgeOrigin = '';
   var bridgeWindow = null;
   var backendFrame = null;
+  var bridgeFrameLoaded = false;
+  var bridgeHelloCount = 0;
+  var lastBridgeOrigin = '';
+  var lastBridgeMessageType = '';
+  var lastBridgeNonceState = 'belum ada sinyal';
   var bridgeNonce = readBridgeNonce();
   var requestNumber = 0;
   var pending = new Map();
@@ -189,6 +194,7 @@
   function announceBridgeHello() {
     if (!backendFrame || !backendFrame.contentWindow) return;
     try {
+      bridgeHelloCount += 1;
       backendFrame.contentWindow.postMessage({
         namespace: NAMESPACE,
         nonce: bridgeNonce,
@@ -210,6 +216,8 @@
       'border:0;pointer-events:none;z-index:-1;';
 
     backendFrame.addEventListener('load', function () {
+      bridgeFrameLoaded = true;
+      setConnection('Jembatan GAS dimuat', 'Menunggu sinyal kesiapan dari Google Apps Script...', '');
       announceBridgeHello();
       [250, 750, 1500, 3000, 6000].forEach(function (delay) {
         window.setTimeout(announceBridgeHello, delay);
@@ -223,6 +231,13 @@
   }
 
   window.addEventListener('message', function (event) {
+    // Capture only coarse bridge diagnostics; never store email, token, or transaction data.
+    if (/google|googleusercontent/i.test(String(event.origin || ''))) {
+      lastBridgeOrigin = String(event.origin || '').slice(0, 180);
+      var observed = event.data;
+      lastBridgeMessageType = observed && observed.type ? String(observed.type) : 'pesan tanpa tipe';
+      lastBridgeNonceState = observed && observed.nonce === bridgeNonce ? 'cocok' : 'tidak cocok/tidak ada';
+    }
     // Apps Script HTML Service reports messages from its nested sandbox frame,
     // not necessarily from the outer iframe element we created.
     if (!backendFrame || !isGoogleBridgeOrigin(event.origin)) return;
@@ -236,6 +251,7 @@
       setConnection('Terhubung ke backend', 'Memeriksa izin akun Google...', 'online');
       readyWaiters.splice(0).forEach(function (waiter) {
         clearTimeout(waiter.timer);
+        (waiter.retryTimers || []).forEach(clearTimeout);
         waiter.resolve();
       });
       return;
@@ -254,10 +270,25 @@
   function waitForBridge() {
     if (bridgeWindow) return Promise.resolve();
     return new Promise(function (resolve, reject) {
-      var waiter = { resolve: resolve, reject: reject, timer: null };
-      waiter.timer = setTimeout(function () {
+      var waiter = { resolve: resolve, reject: reject, timer: null, retryTimers: [] };
+      function removeWaiter() {
+        clearTimeout(waiter.timer);
+        waiter.retryTimers.forEach(clearTimeout);
         readyWaiters = readyWaiters.filter(function (item) { return item !== waiter; });
-        reject(new Error('Jembatan GAS belum mengirim sinyal siap. Periksa deployment backend.'));
+      }
+      [0, 1000, 2500, 5000, 9000, 13000].forEach(function (delay) {
+        waiter.retryTimers.push(setTimeout(announceBridgeHello, delay));
+      });
+      waiter.timer = setTimeout(function () {
+        removeWaiter();
+        var diagnosis = [
+          'iframe=' + (bridgeFrameLoaded ? 'dimuat' : 'belum dimuat'),
+          'origin=' + (lastBridgeOrigin || 'tidak ada'),
+          'pesan=' + (lastBridgeMessageType || 'tidak ada'),
+          'nonce=' + lastBridgeNonceState,
+          'HELLO=' + bridgeHelloCount
+        ].join('; ');
+        reject(new Error('Jembatan GAS belum mengirim sinyal siap. Diagnosis: ' + diagnosis));
       }, 18000);
       readyWaiters.push(waiter);
     });
