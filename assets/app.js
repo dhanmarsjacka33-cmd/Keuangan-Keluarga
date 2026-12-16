@@ -7,6 +7,7 @@
   var backendUrlIsValid = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(backendUrl);
   var bridgeOrigin = '';
   var bridgeWindow = null;
+  var backendFrame = null;
   var bridgeNonce = readBridgeNonce();
   var requestNumber = 0;
   var pending = new Map();
@@ -146,12 +147,12 @@
     }
   }
 
-  // Initiate the handshake from the child as well. The parent validates the
-  // exact child origin, frame window, namespace, and per-page nonce.
+  // The frontend remains on GitHub Pages so its manifest and service worker
+  // control the installed PWA. GAS runs in a dedicated, hidden RPC iframe.
   function announceBridgeHello() {
-    if (window.parent === window) return;
+    if (!backendFrame || !backendFrame.contentWindow) return;
     try {
-      window.parent.postMessage({
+      backendFrame.contentWindow.postMessage({
         namespace: NAMESPACE,
         nonce: bridgeNonce,
         type: 'HELLO',
@@ -160,13 +161,33 @@
     } catch (error) {}
   }
 
-  announceBridgeHello();
-  [250, 750, 1500, 3000, 6000].forEach(function (delay) {
-    window.setTimeout(announceBridgeHello, delay);
-  });
+  function startBackendBridge() {
+    if (backendFrame || !backendUrlIsValid) return;
+
+    backendFrame = document.createElement('iframe');
+    backendFrame.title = 'Koneksi database keluarga';
+    backendFrame.setAttribute('aria-hidden', 'true');
+    backendFrame.tabIndex = -1;
+    backendFrame.style.cssText =
+      'position:fixed;width:1px;height:1px;left:-10px;bottom:0;opacity:0;' +
+      'border:0;pointer-events:none;z-index:-1;';
+
+    backendFrame.addEventListener('load', function () {
+      announceBridgeHello();
+      [250, 750, 1500, 3000, 6000].forEach(function (delay) {
+        window.setTimeout(announceBridgeHello, delay);
+      });
+    });
+
+    var separator = backendUrl.indexOf('?') === -1 ? '?' : '&';
+    backendFrame.src = backendUrl + separator +
+      'bridge=1&nonce=' + encodeURIComponent(bridgeNonce);
+    document.body.appendChild(backendFrame);
+  }
 
   window.addEventListener('message', function (event) {
-    if (event.source !== window.parent || !isGoogleBridgeOrigin(event.origin)) return;
+    if (!backendFrame || event.source !== backendFrame.contentWindow ||
+        !isGoogleBridgeOrigin(event.origin)) return;
     var message = event.data;
     if (!message || message.namespace !== NAMESPACE || message.nonce !== bridgeNonce) return;
 
@@ -1273,18 +1294,14 @@
     byId('save').disabled = true;
     byId('goal-save').disabled = true;
     byId('refresh').disabled = true;
-  } else if (window.parent === window) {
-    // The supported entry point is the GAS host shell. It embeds this page
-    // and relays RPC requests, avoiding a cross-origin GAS iframe inside GitHub Pages.
-    setConnection('Membuka aplikasi keluarga', 'Mengalihkan ke halaman aplikasi yang terhubung dengan Google...', '');
-    window.location.replace(backendUrl);
   } else {
     byId('backend-link').href = backendUrl + (backendUrl.indexOf('?') === -1 ? '?setup=1' : '&setup=1');
     byId('backend-link').textContent = 'Login / Izin Google';
     byId('type').value = preferences.type;
     byId('date').value = todayString();
     updateTypeButtons();
-    setConnection('Menghubungkan ke Google Apps Script', 'Menunggu koneksi aman dari halaman aplikasi...', '');
+    setConnection('Menghubungkan ke Google Apps Script', 'Menyiapkan koneksi aman ke database keluarga...', '');
+    startBackendBridge();
     loadDashboard().catch(function () {});
   }
 })();
