@@ -12,10 +12,34 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261216-pwa-rpc-bridge1">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261216-email-code-login1">
 </head>
 <body>
-  <div class="app-shell">
+  <main id="login-screen" class="login-screen">
+    <section class="login-card">
+      <div class="brand-mark login-brand" aria-hidden="true">KK</div>
+      <p class="eyebrow">RUANG KEUANGAN</p>
+      <h1>Masuk Keuangan Keluarga</h1>
+      <p class="login-intro">Gunakan email anggota keluarga yang sudah terdaftar. Kami akan mengirim kode masuk ke email tersebut.</p>
+      <form id="login-form" class="login-form">
+        <label for="login-email">Email anggota keluarga
+          <input id="login-email" type="email" autocomplete="email" required placeholder="nama@email.com">
+        </label>
+        <div id="login-code-wrap" hidden>
+          <label for="login-code">Kode verifikasi 6 digit
+            <input id="login-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="123456">
+          </label>
+          <button id="login-resend" class="text-button login-resend" type="button">Kirim ulang kode</button>
+        </div>
+        <button id="login-submit" class="button button-primary" type="submit">Kirim kode masuk</button>
+        <button id="login-back" class="text-button login-back" type="button" hidden>Ganti email</button>
+        <p id="login-message" class="login-message" role="status" aria-live="polite"></p>
+      </form>
+      <p class="login-hint">Kode berlaku 10 menit dan hanya bisa digunakan sekali. Setelah masuk, sesi tersimpan selama 30 hari pada perangkat ini.</p>
+    </section>
+  </main>
+
+  <div class="app-shell" id="app-shell" hidden>
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">KK</div>
@@ -27,6 +51,7 @@
       </div>
       <div class="topbar-actions">
         <button id="install-app" class="install-button" type="button">Pasang aplikasi</button>
+        <button id="logout-app" class="text-button" type="button" hidden>Keluar</button>
         <button id="refresh" class="icon-button" type="button" aria-label="Perbarui data" title="Perbarui data" disabled>↻</button>
       </div>
     </header>
@@ -350,6 +375,6 @@
   </div>
 
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261216-pwa-rpc-bridge1"></script>
+  <script src="./assets/app.js?v=20261216-email-code-login1"></script>
 </body>
 </html>
