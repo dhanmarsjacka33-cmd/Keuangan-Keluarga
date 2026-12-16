@@ -85,7 +85,14 @@
 
           var message = event.data;
           if (!message || message.namespace !== namespace ||
-              message.nonce !== expectedNonce || message.type !== 'REQUEST') return;
+              message.nonce !== expectedNonce) return;
+
+          // The child announces itself, so readiness does not depend only on iframe load timing.
+          if (message.type === 'HELLO') {
+            sendToFrontend(event.origin, { type: 'READY', protocol: 2 });
+            return;
+          }
+          if (message.type !== 'REQUEST') return;
 
           var requestId = typeof message.id === 'string' ? message.id.slice(0, 100) : '';
           var method = String(message.method || '');
