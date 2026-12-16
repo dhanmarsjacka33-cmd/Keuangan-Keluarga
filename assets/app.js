@@ -146,6 +146,25 @@
     }
   }
 
+  // Initiate the handshake from the child as well. The parent validates the
+  // exact child origin, frame window, namespace, and per-page nonce.
+  function announceBridgeHello() {
+    if (window.parent === window) return;
+    try {
+      window.parent.postMessage({
+        namespace: NAMESPACE,
+        nonce: bridgeNonce,
+        type: 'HELLO',
+        protocol: 2
+      }, '*');
+    } catch (error) {}
+  }
+
+  announceBridgeHello();
+  [250, 750, 1500, 3000, 6000].forEach(function (delay) {
+    window.setTimeout(announceBridgeHello, delay);
+  });
+
   window.addEventListener('message', function (event) {
     if (event.source !== window.parent || !isGoogleBridgeOrigin(event.origin)) return;
     var message = event.data;
