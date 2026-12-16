@@ -53,8 +53,6 @@
         document.getElementById('app-link').href = appUrl;
       } else {
         appShell.hidden = false;
-        appFrame.src = frontendUrl + (frontendUrl.indexOf('?') === -1 ? '?' : '&') +
-          'bridgeNonce=' + encodeURIComponent(expectedNonce);
       }
 
       function sendToFrontend(origin, message) {
@@ -117,6 +115,9 @@
             })
             .rpc(method, message.payload || {});
         });
+        // Register the load handler before assigning src so fast cached loads cannot be missed.
+        appFrame.src = frontendUrl + (frontendUrl.indexOf('?') === -1 ? '?' : '&') +
+          'bridgeNonce=' + encodeURIComponent(expectedNonce);
       }
 
       if (showSetupHelp) {
