@@ -5,7 +5,8 @@ const APP_CONFIG = Object.freeze({
   adminEmailProperty: 'ADMIN_EMAIL',
   allowedEmailsProperty: 'ALLOWED_EMAILS',
   // Origin only: the project path (/Keuangan-Keluarga/) is not part of an origin.
-  frontendOrigins: ['https://dhanmarsjacka33-cmd.github.io']
+  frontendOrigins: ['https://dhanmarsjacka33-cmd.github.io'],
+  frontendUrl: 'https://dhanmarsjacka33-cmd.github.io/Keuangan-Keluarga/'
 });
 
 function getDatabase_() {
