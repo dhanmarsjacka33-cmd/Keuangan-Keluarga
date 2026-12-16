@@ -227,4 +227,15 @@ function replaceFamilyEmailInColumn_(ss, sheetName, columnName, oldEmail, newEma
   if (changed) range.setValues(values);
   return changed;
 }
+/**
+ * Run once from the Apps Script editor as the family administrator.
+ * Corrects the previously entered typo to the verified wife's email.
+ */
+function correctWifeEmailAfterTypo() {
+  return correctFamilyMemberEmail(
+    'sintagustinur516@gmail.com',
+    'sintaagustinur516@gmail.com',
+    'Istri'
+  );
+}
 
