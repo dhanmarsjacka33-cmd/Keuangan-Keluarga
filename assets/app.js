@@ -1411,10 +1411,15 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').catch(function (error) {
-        // The main app remains usable if browser policy blocks service workers.
-        setConnection('Aplikasi siap digunakan', 'Sinkronisasi data menggunakan koneksi internet.', 'online');
-      });
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then(function (registration) {
+          // Force the browser to check for the latest worker on this visit.
+          return registration.update();
+        })
+        .catch(function (error) {
+          // The main app remains usable if browser policy blocks service workers.
+          setConnection('Aplikasi siap digunakan', 'Sinkronisasi data menggunakan koneksi internet.', 'online');
+        });
     });
   }
 
