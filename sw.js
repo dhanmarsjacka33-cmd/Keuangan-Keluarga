@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'keuangan-keluarga-shell-20261216-google-login-help2';
+const CACHE_NAME = 'keuangan-keluarga-shell-20261216-gas-host-shell1';
 const APP_SHELL = [
   './',
   './index.html',
   './assets/config.js',
-  './assets/styles.css?v=20261216-google-login-help2',
-  './assets/app.js?v=20261216-google-login-help2',
+  './assets/styles.css?v=20261216-gas-host-shell1',
+  './assets/app.js?v=20261216-gas-host-shell1',
   './manifest.webmanifest',
   './assets/icon-192.png',
   './assets/icon-512.png'
