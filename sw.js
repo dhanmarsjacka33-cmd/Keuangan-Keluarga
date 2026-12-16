@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'keuangan-keluarga-pwa-20261216-pwa-rpc-bridge1';
+const CACHE_NAME = 'keuangan-keluarga-pwa-20261216-email-code-login1';
 const APP_SHELL = [
   './',
   './index.html',
   './assets/config.js',
-  './assets/styles.css?v=20261216-pwa-rpc-bridge1',
-  './assets/app.js?v=20261216-pwa-rpc-bridge1',
+  './assets/styles.css?v=20261216-email-code-login1',
+  './assets/app.js?v=20261216-email-code-login1',
   './manifest.webmanifest',
   './assets/icon-192.png',
   './assets/icon-512.png'
