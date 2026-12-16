@@ -2,18 +2,23 @@
  * GAS no longer serves the user interface.
  * It serves a small HTML bridge used by the GitHub Pages frontend.
  */
+/**
+ * Google Apps Script is the top-level app shell. It embeds the GitHub Pages
+ * frontend and relays its allowlisted RPC requests through google.script.run.
+ * This avoids embedding an Apps Script Web App inside a cross-origin iframe.
+ */
 function doGet(e) {
   const template = HtmlService.createTemplateFromFile('Bridge');
   template.frontendOrigins = APP_CONFIG.frontendOrigins;
+  template.frontendUrl = APP_CONFIG.frontendUrl;
+  template.appUrl = ScriptApp.getService().getUrl();
   template.isSetupPage = Boolean(e && e.parameter && e.parameter.setup === '1');
 
-  // The frontend supplies a per-page nonce so the nested HtmlService frame
-  // can communicate safely with the top-level GitHub Pages window.
-  const requestedNonce = String(e && e.parameter && e.parameter.bridgeNonce || '');
-  template.bridgeNonce = /^[a-f0-9]{32}$/i.test(requestedNonce) ? requestedNonce : '';
+  // The GAS host owns this nonce and passes it to the GitHub Pages child frame.
+  template.bridgeNonce = Utilities.getUuid().replace(/-/g, '').toLowerCase();
 
   return template.evaluate()
-    .setTitle(APP_CONFIG.name + ' - Backend Bridge')
+    .setTitle(APP_CONFIG.name)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
