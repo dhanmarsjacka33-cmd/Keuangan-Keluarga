@@ -18,7 +18,7 @@ Transfer antar akun hanya memindahkan alokasi uang, tidak dihitung sebagai pemas
 ## Struktur file
 - `index.html`, `assets/` — frontend GitHub Pages.
 - `assets/config.js` — URL deployment GAS (URL deployment bukan password atau token).
-- `Bridge.html` — jembatan komunikasi yang dijalankan oleh HTML Service GAS.
+- `RpcBridge.html` — jembatan RPC aktif yang dipanggil oleh `Auth.gs`; `Bridge.html` adalah file lama dan tidak dipakai.
 - `Config.gs` — konfigurasi backend dan origin frontend yang diizinkan.
 - `Database.gs` — pembuatan tabel dan helper database.
 - `Auth.gs` — halaman bridge, RPC allowlist, dan profil pengguna.
