@@ -193,7 +193,7 @@
         namespace: NAMESPACE,
         nonce: bridgeNonce,
         type: 'HELLO',
-        protocol: 2
+        protocol: 3
       }, '*');
     } catch (error) {}
   }
@@ -223,8 +223,9 @@
   }
 
   window.addEventListener('message', function (event) {
-    if (!backendFrame || event.source !== backendFrame.contentWindow ||
-        !isGoogleBridgeOrigin(event.origin)) return;
+    // Apps Script HTML Service reports messages from its nested sandbox frame,
+    // not necessarily from the outer iframe element we created.
+    if (!backendFrame || !isGoogleBridgeOrigin(event.origin)) return;
     var message = event.data;
     if (!message || message.namespace !== NAMESPACE || message.nonce !== bridgeNonce) return;
 
