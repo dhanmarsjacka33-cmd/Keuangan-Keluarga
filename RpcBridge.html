@@ -21,7 +21,7 @@
   ];
 
   function sendToFrontend(origin, message) {
-    window.parent.postMessage(Object.assign({
+    window.top.postMessage(Object.assign({
       namespace: namespace,
       nonce: expectedNonce
     }, message), origin);
@@ -29,12 +29,12 @@
 
   function announceReady() {
     allowedOrigins.forEach(function (origin) {
-      sendToFrontend(origin, { type: 'READY', protocol: 2 });
+      sendToFrontend(origin, { type: 'READY', protocol: 3 });
     });
   }
 
   window.addEventListener('message', function (event) {
-    if (event.source !== window.parent) return;
+    if (event.source !== window.top) return;
     if (allowedOrigins.indexOf(event.origin) === -1) return;
 
     var message = event.data;
@@ -42,7 +42,7 @@
         message.nonce !== expectedNonce) return;
 
     if (message.type === 'HELLO') {
-      sendToFrontend(event.origin, { type: 'READY', protocol: 2 });
+      sendToFrontend(event.origin, { type: 'READY', protocol: 3 });
       return;
     }
     if (message.type !== 'REQUEST') return;
@@ -76,7 +76,8 @@
       .rpc(method, message.payload || {});
   });
 
-  // Initial announcement plus child-initiated retries make startup reliable.
+  // Apps Script HTML Service nests sandboxed frames. Talk directly to the top-level
+  // GitHub Pages window so the handshake does not stop at Google's wrapper frame.
   announceReady();
   window.addEventListener('load', announceReady);
   [250, 750, 1500, 3000].forEach(function (delay) {
