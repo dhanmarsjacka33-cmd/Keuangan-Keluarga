@@ -498,7 +498,7 @@
       return loadTransactionHistory();
     }).catch(function (error) {
       var reason = String(error && error.message || 'Kesalahan koneksi yang tidak diketahui.');
-      if (reason.indexOf('SESSION_INVALID:') === 0) {
+      if (reason.indexOf('SESSION_INVALID:') >= 0) {
         clearAuthToken();
         showLoginScreen('Sesi masuk sudah berakhir. Masuk kembali menggunakan kode yang dikirim ke email.', true);
       } else if (!opts.silent) {
@@ -1316,7 +1316,7 @@
     }).catch(function (error) {
       message.textContent = error.message || 'Kode belum dapat diverifikasi.';
       message.classList.add('is-error');
-      if (String(error.message || '').indexOf('SESSION_INVALID:') === 0) clearAuthToken();
+      if (String(error.message || '').indexOf('SESSION_INVALID:') >= 0) clearAuthToken();
     }).finally(function () {
       button.disabled = false;
     });
