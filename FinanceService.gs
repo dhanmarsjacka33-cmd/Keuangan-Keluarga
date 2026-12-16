@@ -15,7 +15,7 @@ function getBootstrapData() {
     reversalOf:String(r.reversal_of||'')
   }));
   return {
-    appName:APP_CONFIG.name,profile:getAuthenticatedProfile(),dashboard,
+    appName:KK_APP_CONFIG.name,profile:getAuthenticatedProfile(),dashboard,
     accounts:accounts.map(a=>({id:a.account_id,type:a.account_type,name:a.account_name,goalId:a.goal_id||'',balance:dashboard.accountBalances[a.account_id]||0})),
     categories:categories.map(c=>({id:c.category_id,type:c.category_type,name:c.category_name})),
     savingGoals:goals.map(g=>({id:g.goal_id,name:g.goal_name,targetAmount:Number(g.target_amount||0),targetDate:formatDate_(g.target_date),accountId:g.account_id,balance:dashboard.accountBalances[g.account_id]||0})),
@@ -120,7 +120,7 @@ function calculateBalances_(accounts,transactions) {
 
 function buildDashboard_(accounts,goals,transactions) {
   const balances=calculateBalances_(accounts,transactions);
-  const month=Utilities.formatDate(new Date(),APP_CONFIG.timezone,'yyyy-MM');
+  const month=Utilities.formatDate(new Date(),KK_APP_CONFIG.timezone,'yyyy-MM');
   let income=0,expense=0;
   transactions.forEach(r=>{
     if(monthKey_(r.transaction_date)!==month)return;
@@ -362,15 +362,15 @@ function parseDate_(v) {
 function formatDate_(v) {
   if(!v)return '';
   const d=v instanceof Date?v:new Date(v);
-  return isNaN(d.getTime())?String(v):Utilities.formatDate(d,APP_CONFIG.timezone,'yyyy-MM-dd');
+  return isNaN(d.getTime())?String(v):Utilities.formatDate(d,KK_APP_CONFIG.timezone,'yyyy-MM-dd');
 }
 function formatDateTime_(v) {
   if(!v)return '';
   const d=v instanceof Date?v:new Date(v);
-  return isNaN(d.getTime())?String(v):Utilities.formatDate(d,APP_CONFIG.timezone,'dd MMM yyyy HH:mm');
+  return isNaN(d.getTime())?String(v):Utilities.formatDate(d,KK_APP_CONFIG.timezone,'dd MMM yyyy HH:mm');
 }
 function monthKey_(v) {
   if(!v)return '';
   const d=v instanceof Date?v:new Date(v);
-  return isNaN(d.getTime())?'':Utilities.formatDate(d,APP_CONFIG.timezone,'yyyy-MM');
+  return isNaN(d.getTime())?'':Utilities.formatDate(d,KK_APP_CONFIG.timezone,'yyyy-MM');
 }
