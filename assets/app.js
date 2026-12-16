@@ -395,6 +395,7 @@
     byId('goal-save').disabled = false;
     byId('refresh').disabled = false;
     setConnection('Aplikasi siap digunakan', 'Akun Google terverifikasi dan data keluarga berhasil dimuat.', 'online');
+    byId('backend-link').hidden = true;
     savePreferences();
   }
 
@@ -423,6 +424,7 @@
         }
         setConnection('Akses Google belum tersambung', friendly + ' Detail: ' + reason, 'error');
         byId('profile').textContent = 'Belum login / belum mendapat izin Google';
+        byId('backend-link').hidden = false;
       }
       byId('save').disabled = !data;
       byId('goal-save').disabled = !data;
@@ -1253,7 +1255,7 @@
   } else {
     byId('backend-link').href = backendUrl + (backendUrl.indexOf('?') === -1 ? '?setup=1' : '&setup=1');
     byId('backend-link').textContent = 'Login / Izin Google';
-    byId('backend-link').hidden = false;
+    // Keep the manual login link hidden unless the backend connection fails.
     byId('type').value = preferences.type;
     byId('date').value = todayString();
     updateTypeButtons();
