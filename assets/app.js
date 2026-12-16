@@ -409,8 +409,20 @@
       return loadTransactionHistory();
     }).catch(function (error) {
       if (!opts.silent) {
-        setConnection('Belum dapat memuat data', error.message, 'error');
-        byId('profile').textContent = 'Koneksi backend bermasalah';
+        var reason = String(error && error.message || 'Kesalahan koneksi yang tidak diketahui.');
+        var friendly = reason;
+        if (reason.toLowerCase().indexOf('email akun google tidak terbaca') >= 0 ||
+            reason.toLowerCase().indexOf('google account') >= 0) {
+          friendly = 'Akun Google belum terbaca. Tekan “Login / Izin Google”, lalu pastikan istri memilih akun Google miliknya.';
+        } else if (reason.toLowerCase().indexOf('belum diizinkan') >= 0) {
+          friendly = 'Akun Google ini belum terdaftar sebagai anggota aplikasi. Admin keluarga perlu memeriksa pendaftaran anggota.';
+        } else if (reason.toLowerCase().indexOf('permission') >= 0 ||
+                   reason.toLowerCase().indexOf('access denied') >= 0 ||
+                   reason.toLowerCase().indexOf('akses') >= 0) {
+          friendly = 'Akun belum mendapat izin membuka database. Periksa izin spreadsheet dan otorisasi Google.';
+        }
+        setConnection('Akses Google belum tersambung', friendly + ' Detail: ' + reason, 'error');
+        byId('profile').textContent = 'Belum login / belum mendapat izin Google';
       }
       byId('save').disabled = !data;
       byId('goal-save').disabled = !data;
@@ -1240,6 +1252,7 @@
     byId('refresh').disabled = true;
   } else {
     byId('backend-link').href = backendUrl + (backendUrl.indexOf('?') === -1 ? '?setup=1' : '&setup=1');
+    byId('backend-link').textContent = 'Login / Izin Google';
     byId('backend-link').hidden = false;
     byId('type').value = preferences.type;
     byId('date').value = todayString();
