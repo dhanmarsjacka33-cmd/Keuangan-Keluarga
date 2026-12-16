@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'keuangan-keluarga-pwa-20261216-email-code-login3';
+const CACHE_NAME = 'keuangan-keluarga-pwa-20261216-email-code-login4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -24,7 +24,11 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(keys
-        .filter(key => key.startsWith('keuangan-keluarga-shell-') && key !== CACHE_NAME)
+        .filter(key =>
+          (key.startsWith('keuangan-keluarga-pwa-') ||
+           key.startsWith('keuangan-keluarga-shell-')) &&
+          key !== CACHE_NAME
+        )
         .map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
