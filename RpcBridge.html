@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Koneksi Keuangan Keluarga</title>
+</head>
+<body>
+<script>
+(function () {
+  'use strict';
+  var namespace = 'KEUANGAN_KELUARGA';
+  var allowedOrigins = <?!= JSON.stringify(frontendOrigins) ?>;
+  var expectedNonce = <?!= JSON.stringify(bridgeNonce) ?>;
+  var allowedMethods = [
+    'getLoginDiagnostics', 'getBootstrapData',
+    'createTransaction', 'createSavingGoal', 'getTransactionHistory',
+    'cancelTransaction', 'correctTransaction',
+    'getHabitData', 'saveHabitOrder', 'saveHabit',
+    'setHabitCompletion', 'archiveHabit'
+  ];
+
+  function sendToFrontend(origin, message) {
+    window.parent.postMessage(Object.assign({
+      namespace: namespace,
+      nonce: expectedNonce
+    }, message), origin);
+  }
+
+  function announceReady() {
+    allowedOrigins.forEach(function (origin) {
+      sendToFrontend(origin, { type: 'READY', protocol: 2 });
+    });
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.source !== window.parent) return;
+    if (allowedOrigins.indexOf(event.origin) === -1) return;
+
+    var message = event.data;
+    if (!message || message.namespace !== namespace ||
+        message.nonce !== expectedNonce) return;
+
+    if (message.type === 'HELLO') {
+      sendToFrontend(event.origin, { type: 'READY', protocol: 2 });
+      return;
+    }
+    if (message.type !== 'REQUEST') return;
+
+    var requestId = typeof message.id === 'string' ? message.id.slice(0, 100) : '';
+    var method = String(message.method || '');
+    if (!requestId) return;
+
+    function sendResponse(ok, result) {
+      sendToFrontend(event.origin, {
+        type: 'RESPONSE',
+        id: requestId,
+        ok: ok,
+        result: ok ? result : undefined,
+        error: ok ? undefined : String(result || 'Permintaan tidak dapat diproses.')
+      });
+    }
+
+    if (allowedMethods.indexOf(method) === -1) {
+      sendResponse(false, 'Aksi backend tidak diizinkan.');
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function (result) {
+        sendResponse(true, result);
+      })
+      .withFailureHandler(function (error) {
+        sendResponse(false, error && error.message ? error.message : String(error));
+      })
+      .rpc(method, message.payload || {});
+  });
+
+  // Initial announcement plus child-initiated retries make startup reliable.
+  announceReady();
+  window.addEventListener('load', announceReady);
+  [250, 750, 1500, 3000].forEach(function (delay) {
+    window.setTimeout(announceReady, delay);
+  });
+})();
+</script>
+</body>
+</html>
