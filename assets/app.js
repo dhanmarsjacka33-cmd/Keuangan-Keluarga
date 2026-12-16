@@ -231,17 +231,17 @@
   }
 
   window.addEventListener('message', function (event) {
-    // Capture only coarse bridge diagnostics; never store email, token, or transaction data.
-    if (/google|googleusercontent/i.test(String(event.origin || ''))) {
-      lastBridgeOrigin = String(event.origin || '').slice(0, 180);
-      var observed = event.data;
-      lastBridgeMessageType = observed && observed.type ? String(observed.type) : 'pesan tanpa tipe';
-      lastBridgeNonceState = observed && observed.nonce === bridgeNonce ? 'cocok' : 'tidak cocok/tidak ada';
-    }
-    // Apps Script HTML Service reports messages from its nested sandbox frame,
-    // not necessarily from the outer iframe element we created.
-    if (!backendFrame || !isGoogleBridgeOrigin(event.origin)) return;
     var message = event.data;
+    // Apps Script's sandbox can expose an opaque "null" origin. Capture only
+    // our namespaced bridge packets; never record email, token, or financial data.
+    if (message && message.namespace === NAMESPACE) {
+      lastBridgeOrigin = String(event.origin || 'null').slice(0, 180);
+      lastBridgeMessageType = message.type ? String(message.type) : 'pesan tanpa tipe';
+      lastBridgeNonceState = message.nonce === bridgeNonce ? 'cocok' : 'tidak cocok/tidak ada';
+    }
+    // Accept the opaque origin only with this page's unpredictable nonce.
+    if (!backendFrame ||
+        (event.origin !== 'null' && !isGoogleBridgeOrigin(event.origin))) return;
     if (!message || message.namespace !== NAMESPACE || message.nonce !== bridgeNonce) return;
 
     if (message.type === 'READY') {
@@ -319,7 +319,7 @@
           id: id,
           method: method,
           payload: requestPayload
-        }, bridgeOrigin);
+        }, bridgeOrigin === 'null' ? '*' : bridgeOrigin);
       });
     });
   }
