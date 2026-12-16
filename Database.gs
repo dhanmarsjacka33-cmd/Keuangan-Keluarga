@@ -12,7 +12,7 @@ const TABLE_SCHEMAS = Object.freeze({
 
 function initializeDatabase() {
   const p = PropertiesService.getScriptProperties();
-  const saved = p.getProperty(APP_CONFIG.databaseProperty);
+  const saved = p.getProperty(KK_APP_CONFIG.databaseProperty);
   if (saved) {
     const ss = SpreadsheetApp.openById(saved);
     return {ok:true, message:'Database sudah ada; tidak dibuat ulang.', url:ss.getUrl(), spreadsheetId:ss.getId()};
@@ -21,9 +21,9 @@ function initializeDatabase() {
   if (!email) throw new Error('Email pemilik tidak terbaca. Jalankan dari editor Apps Script.');
   const ss = SpreadsheetApp.create('Keuangan Keluarga - Database');
   p.setProperties({
-    [APP_CONFIG.databaseProperty]: ss.getId(),
-    [APP_CONFIG.adminEmailProperty]: email,
-    [APP_CONFIG.allowedEmailsProperty]: email
+    [KK_APP_CONFIG.databaseProperty]: ss.getId(),
+    [KK_APP_CONFIG.adminEmailProperty]: email,
+    [KK_APP_CONFIG.allowedEmailsProperty]: email
   });
   Object.keys(TABLE_SCHEMAS).forEach((name, i) => {
     const sh = i === 0 ? ss.getSheets()[0] : ss.insertSheet();
@@ -46,13 +46,13 @@ function initializeDatabase() {
 function addFamilyMember(email, displayName) {
   const actor = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
   const p = PropertiesService.getScriptProperties();
-  const admin = String(p.getProperty(APP_CONFIG.adminEmailProperty) || '').trim().toLowerCase();
+  const admin = String(p.getProperty(KK_APP_CONFIG.adminEmailProperty) || '').trim().toLowerCase();
   if (!admin || actor !== admin) throw new Error('Hanya admin keluarga yang dapat menambahkan pengguna.');
   const normalized = String(email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) throw new Error('Email tidak valid.');
-  const allowed = String(p.getProperty(APP_CONFIG.allowedEmailsProperty) || '').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean);
+  const allowed = String(p.getProperty(KK_APP_CONFIG.allowedEmailsProperty) || '').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean);
   if (!allowed.includes(normalized)) allowed.push(normalized);
-  p.setProperty(APP_CONFIG.allowedEmailsProperty,allowed.join(','));
+  p.setProperty(KK_APP_CONFIG.allowedEmailsProperty,allowed.join(','));
   upsertUser_(normalized,displayName || 'Anggota Keluarga','MEMBER');
   return {ok:true,email:normalized,message:'Pengguna diizinkan. Bagikan spreadsheet database sebagai Editor ke akun tersebut.'};
 }
@@ -123,7 +123,7 @@ function writeAuditLog_(entity,id,action,details,actor) {
 function correctFamilyMemberEmail(oldEmail, newEmail, displayName) {
   const actor = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
   const p = PropertiesService.getScriptProperties();
-  const admin = String(p.getProperty(APP_CONFIG.adminEmailProperty) || '').trim().toLowerCase();
+  const admin = String(p.getProperty(KK_APP_CONFIG.adminEmailProperty) || '').trim().toLowerCase();
   if (!admin || actor !== admin) throw new Error('Hanya admin keluarga yang dapat mengoreksi email anggota.');
 
   const oldValue = String(oldEmail || '').trim().toLowerCase();
@@ -187,11 +187,11 @@ function correctFamilyMemberEmail(oldEmail, newEmail, displayName) {
   changed['HABIT_ORDER.order_id'] =
     replaceFamilyEmailInColumn_(ss, 'HABIT_ORDER', 'order_id', oldValue, newValue, true);
 
-  const allowed = String(p.getProperty(APP_CONFIG.allowedEmailsProperty) || '')
+  const allowed = String(p.getProperty(KK_APP_CONFIG.allowedEmailsProperty) || '')
     .split(',').map(v => v.trim().toLowerCase()).filter(Boolean);
   const normalizedAllowed = allowed.filter(value => value !== oldValue);
   if (!normalizedAllowed.includes(newValue)) normalizedAllowed.push(newValue);
-  p.setProperty(APP_CONFIG.allowedEmailsProperty, normalizedAllowed.join(','));
+  p.setProperty(KK_APP_CONFIG.allowedEmailsProperty, normalizedAllowed.join(','));
 
   return {
     ok: true,
