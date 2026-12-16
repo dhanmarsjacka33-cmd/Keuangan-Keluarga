@@ -15,15 +15,16 @@ function getDatabase_() {
   return SpreadsheetApp.openById(id);
 }
 
+// Set only inside rpc() after a valid email-code session has been verified.
+// Apps Script creates a separate execution context for each server request.
+var KK_REQUEST_USER = null;
+
 function getCurrentUser_() {
-  const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
-  if (!email) throw new Error('Email akun Google tidak terbaca. Pastikan pengguna sudah login dan deployment GAS benar.');
-  const p = PropertiesService.getScriptProperties();
-  const allowed = String(p.getProperty(KK_APP_CONFIG.allowedEmailsProperty) || '')
-    .split(',').map(v => v.trim().toLowerCase()).filter(Boolean);
-  if (!allowed.includes(email)) throw new Error('Akun Google ini belum diizinkan.');
+  if (!KK_REQUEST_USER || !KK_REQUEST_USER.email) {
+    throw new Error('SESSION_INVALID: Sesi aplikasi belum terverifikasi. Silakan masuk kembali.');
+  }
   return {
-    email,
-    isAdmin: email === String(p.getProperty(KK_APP_CONFIG.adminEmailProperty) || '').trim().toLowerCase()
+    email: String(KK_REQUEST_USER.email),
+    isAdmin: Boolean(KK_REQUEST_USER.isAdmin)
   };
 }
