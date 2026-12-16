@@ -9,8 +9,8 @@
  */
 function doGet(e) {
   const template = HtmlService.createTemplateFromFile('Bridge');
-  template.frontendOrigins = APP_CONFIG.frontendOrigins;
-  template.frontendUrl = APP_CONFIG.frontendUrl;
+  template.frontendOrigins = KK_APP_CONFIG.frontendOrigins;
+  template.frontendUrl = KK_APP_CONFIG.frontendUrl;
   template.appUrl = ScriptApp.getService().getUrl();
   template.isSetupPage = Boolean(e && e.parameter && e.parameter.setup === '1');
 
@@ -18,7 +18,7 @@ function doGet(e) {
   template.bridgeNonce = Utilities.getUuid().replace(/-/g, '').toLowerCase();
 
   return template.evaluate()
-    .setTitle(APP_CONFIG.name)
+    .setTitle(KK_APP_CONFIG.name)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -34,7 +34,7 @@ function doGet(e) {
 function getLoginDiagnostics() {
   const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
   const properties = PropertiesService.getScriptProperties();
-  const allowedEmails = String(properties.getProperty(APP_CONFIG.allowedEmailsProperty) || '')
+  const allowedEmails = String(properties.getProperty(KK_APP_CONFIG.allowedEmailsProperty) || '')
     .split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
   const result = {
     email: email,
