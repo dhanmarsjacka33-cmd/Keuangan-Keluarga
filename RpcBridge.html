@@ -13,9 +13,9 @@
   var allowedOrigins = <?!= JSON.stringify(frontendOrigins) ?>;
   var expectedNonce = <?!= JSON.stringify(bridgeNonce) ?>;
   var allowedMethods = [
-    'getLoginDiagnostics', 'getBootstrapData',
-    'createTransaction', 'createSavingGoal', 'getTransactionHistory',
-    'cancelTransaction', 'correctTransaction',
+    'requestLoginCode', 'verifyLoginCode', 'logout',
+    'getBootstrapData', 'createTransaction', 'createSavingGoal',
+    'getTransactionHistory', 'cancelTransaction', 'correctTransaction',
     'getHabitData', 'saveHabitOrder', 'saveHabit',
     'setHabitCompletion', 'archiveHabit'
   ];
