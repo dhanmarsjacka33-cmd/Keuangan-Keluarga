@@ -12,18 +12,25 @@
 </head>
 <body>
   <main id="standalone-help" hidden>
-    <h2>Keuangan Keluarga — koneksi backend</h2>
-    <p>Halaman ini hanya jembatan backend. Buka aplikasi utama melalui GitHub Pages.</p>
-    <p>Untuk menyelesaikan izin Google pertama kali, tekan tombol berikut dari tab ini. Setelah berhasil, kembali ke GitHub Pages dan muat ulang aplikasi.</p>
-    <button id="authorize" type="button">Periksa akses akun Google</button>
-    <p id="status" role="status"></p>
+    <h2>Masuk ke Keuangan Keluarga</h2>
+    <p><strong>Aplikasi ini memakai akun Google, bukan username dan password khusus.</strong> Pastikan Chrome sedang menggunakan akun Google istri yang telah didaftarkan sebagai anggota keluarga.</p>
+    <ol>
+      <li>Pilih akun Google istri jika Chrome menampilkan pilihan akun.</li>
+      <li>Tekan tombol <strong>Hubungkan akun Google</strong> di bawah.</li>
+      <li>Jika Google meminta izin, baca lalu pilih Izinkan.</li>
+      <li>Setelah berhasil, kembali ke aplikasi Keuangan Keluarga dan muat ulang.</li>
+    </ol>
+    <button id="authorize" type="button">Hubungkan akun Google</button>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p id="diagnostic" role="status" hidden></p>
+    <p><a href="https://dhanmarsjacka33-cmd.github.io/Keuangan-Keluarga/">Kembali ke aplikasi utama</a></p>
   </main>
   <script>
     (function () {
       'use strict';
       var namespace = 'KEUANGAN_KELUARGA';
       var allowedOrigins = <?!= JSON.stringify(frontendOrigins) ?>;
-      var allowedMethods = ['getBootstrapData', 'createTransaction', 'createSavingGoal', 'getTransactionHistory', 'cancelTransaction', 'correctTransaction', 'getHabitData', 'saveHabitOrder', 'saveHabit', 'setHabitCompletion', 'archiveHabit'];
+      var allowedMethods = ['getLoginDiagnostics', 'getBootstrapData', 'createTransaction', 'createSavingGoal', 'getTransactionHistory', 'cancelTransaction', 'correctTransaction', 'getHabitData', 'saveHabitOrder', 'saveHabit', 'setHabitCompletion', 'archiveHabit'];
       var showSetupHelp = <?!= JSON.stringify(isSetupPage) ?>;
       var expectedNonce = <?!= JSON.stringify(bridgeNonce) ?>;
       var help = document.getElementById('standalone-help');
@@ -95,20 +102,41 @@
       if (showSetupHelp) {
         document.getElementById('authorize').addEventListener('click', function () {
           this.disabled = true;
-          status.textContent = 'Memeriksa izin Google...';
+          status.textContent = 'Memeriksa akun Google dan akses database...';
           var button = this;
+          var diagnostic = document.getElementById('diagnostic');
+          diagnostic.hidden = true;
           google.script.run
-            .withSuccessHandler(function () {
-              status.textContent = 'Akses berhasil. Kembali ke GitHub Pages dan muat ulang aplikasi.';
-              button.textContent = 'Akses berhasil';
-              button.disabled = false;
+            .withSuccessHandler(function (result) {
+              diagnostic.hidden = false;
+              diagnostic.textContent = (result.email ? 'Akun terdeteksi: ' + result.email + '. ' : '') + result.message;
+              if (!result.ready) {
+                status.textContent = 'Akses belum siap. Ikuti petunjuk pada hasil pemeriksaan di bawah.';
+                button.textContent = 'Periksa lagi';
+                button.disabled = false;
+                return;
+              }
+              google.script.run
+                .withSuccessHandler(function () {
+                  status.textContent = 'Berhasil terhubung. Kembali ke aplikasi Keuangan Keluarga lalu muat ulang.';
+                  button.textContent = 'Akses berhasil';
+                  button.disabled = false;
+                })
+                .withFailureHandler(function (error) {
+                  status.textContent = 'Akun dikenali, tetapi aplikasi belum berhasil dibuka: ' +
+                    (error && error.message ? error.message : String(error));
+                  button.textContent = 'Coba lagi';
+                  button.disabled = false;
+                })
+                .getBootstrapData();
             })
             .withFailureHandler(function (error) {
-              status.textContent = error && error.message ? error.message : String(error);
+              status.textContent = 'Google belum menyelesaikan izin atau pemeriksaan gagal: ' +
+                (error && error.message ? error.message : String(error));
               button.textContent = 'Coba periksa lagi';
               button.disabled = false;
             })
-            .getBootstrapData();
+            .getLoginDiagnostics();
         });
       }
     })();
