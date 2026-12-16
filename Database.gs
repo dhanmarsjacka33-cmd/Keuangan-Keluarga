@@ -1,5 +1,7 @@
 const TABLE_SCHEMAS = Object.freeze({
   USERS: ['user_id','email','display_name','role','is_active','created_at'],
+  AUTH_CODES: ['challenge_id','email','code_hash','salt','created_at','expires_at','attempts','consumed_at'],
+  AUTH_SESSIONS: ['session_id','email','token_hash','created_at','expires_at','revoked_at'],
   ACCOUNTS: ['account_id','account_type','account_name','goal_id','is_active','created_by','created_at'],
   CATEGORIES: ['category_id','category_type','category_name','is_active','created_at'],
   SAVING_GOALS: ['goal_id','goal_name','target_amount','target_date','account_id','is_active','created_by','created_at'],
@@ -11,6 +13,7 @@ const TABLE_SCHEMAS = Object.freeze({
 });
 
 function initializeDatabase() {
+  requireAdminEditorAccess_();
   const p = PropertiesService.getScriptProperties();
   const saved = p.getProperty(KK_APP_CONFIG.databaseProperty);
   if (saved) {
