@@ -5,10 +5,9 @@
   var config = window.KK_CONFIG || {};
   var backendUrl = String(config.backendUrl || '').trim();
   var backendUrlIsValid = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(backendUrl);
-  var frame = document.getElementById('gas-bridge');
   var bridgeOrigin = '';
   var bridgeWindow = null;
-  var bridgeNonce = createBridgeNonce();
+  var bridgeNonce = readBridgeNonce();
   var requestNumber = 0;
   var pending = new Map();
   var readyWaiters = [];
@@ -32,9 +31,12 @@
     }).join('');
   }
 
-  function withBridgeNonce(url, nonce) {
-    return url + (url.indexOf('?') === -1 ? '?' : '&') +
-      'bridgeNonce=' + encodeURIComponent(nonce);
+  function readBridgeNonce() {
+    try {
+      var value = new URLSearchParams(window.location.search).get('bridgeNonce') || '';
+      if (/^[a-f0-9]{32}$/i.test(value)) return value;
+    } catch (error) {}
+    return createBridgeNonce();
   }
 
   function byId(id) { return document.getElementById(id); }
@@ -145,7 +147,7 @@
   }
 
   window.addEventListener('message', function (event) {
-    if (!frame || !isGoogleBridgeOrigin(event.origin)) return;
+    if (event.source !== window.parent || !isGoogleBridgeOrigin(event.origin)) return;
     var message = event.data;
     if (!message || message.namespace !== NAMESPACE || message.nonce !== bridgeNonce) return;
 
@@ -1252,15 +1254,18 @@
     byId('save').disabled = true;
     byId('goal-save').disabled = true;
     byId('refresh').disabled = true;
+  } else if (window.parent === window) {
+    // The supported entry point is the GAS host shell. It embeds this page
+    // and relays RPC requests, avoiding a cross-origin GAS iframe inside GitHub Pages.
+    setConnection('Membuka aplikasi keluarga', 'Mengalihkan ke halaman aplikasi yang terhubung dengan Google...', '');
+    window.location.replace(backendUrl);
   } else {
     byId('backend-link').href = backendUrl + (backendUrl.indexOf('?') === -1 ? '?setup=1' : '&setup=1');
     byId('backend-link').textContent = 'Login / Izin Google';
-    // Keep the manual login link hidden unless the backend connection fails.
     byId('type').value = preferences.type;
     byId('date').value = todayString();
     updateTypeButtons();
-    frame.src = withBridgeNonce(backendUrl, bridgeNonce);
-    setConnection('Menghubungkan ke Google Apps Script', 'Menunggu jembatan backend mengirim sinyal siap...', '');
+    setConnection('Menghubungkan ke Google Apps Script', 'Menunggu koneksi aman dari halaman aplikasi...', '');
     loadDashboard().catch(function () {});
   }
 })();
