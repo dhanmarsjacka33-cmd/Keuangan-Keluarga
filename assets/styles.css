@@ -15,6 +15,18 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); }
+.login-screen { min-height: 100svh; display: grid; place-items: center; padding: 24px 16px; }
+.login-card { width: min(100%, 420px); padding: 28px; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: var(--shadow); }
+.login-brand { margin-bottom: 20px; }
+.login-card h1 { margin: 3px 0 8px; font-size: 1.55rem; }
+.login-intro { margin: 0 0 22px; color: var(--muted); font-size: .84rem; line-height: 1.55; }
+.login-form { display: grid; gap: 13px; }
+.login-form .button { width: 100%; margin-top: 4px; }
+.login-message { min-height: 0; margin: 0; color: var(--green); font-size: .78rem; font-weight: 700; line-height: 1.45; overflow-wrap: anywhere; }
+.login-message.is-error { color: var(--red); }
+.login-hint { margin: 18px 0 0; color: var(--muted); font-size: .7rem; line-height: 1.5; }
+.login-resend, .login-back { justify-self: start; min-height: 34px; padding: 4px 0; }
+.login-resend:disabled { opacity: .5; }
 button, input, select { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 .app-shell { width: min(100% - 32px, 1200px); margin: 0 auto; padding: 22px 0 36px; }
