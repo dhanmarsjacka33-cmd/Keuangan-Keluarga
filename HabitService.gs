@@ -380,7 +380,7 @@ function setHabitCompletion(payload) {
   const note = String(d.note || '').trim().slice(0, 300);
 
   if (!habitId) throw new Error('Kebiasaan tidak ditemukan.');
-  const today = Utilities.formatDate(new Date(), APP_CONFIG.timezone, 'yyyy-MM-dd');
+  const today = Utilities.formatDate(new Date(), KK_APP_CONFIG.timezone, 'yyyy-MM-dd');
   if (date > today) throw new Error('Kebiasaan untuk tanggal mendatang belum dapat ditandai.');
 
   const lock = LockService.getScriptLock();
@@ -458,13 +458,13 @@ function archiveHabit(payload) {
 }
 
 function normalizeHabitDate_(value) {
-  const fallback = Utilities.formatDate(new Date(), APP_CONFIG.timezone, 'yyyy-MM-dd');
+  const fallback = Utilities.formatDate(new Date(), KK_APP_CONFIG.timezone, 'yyyy-MM-dd');
   if (value === null || value === undefined || value === '') value = fallback;
 
   let date = '';
   if (value instanceof Date) {
     if (isNaN(value.getTime())) throw new Error('Tanggal habit tidak valid.');
-    date = Utilities.formatDate(value, APP_CONFIG.timezone, 'yyyy-MM-dd');
+    date = Utilities.formatDate(value, KK_APP_CONFIG.timezone, 'yyyy-MM-dd');
   } else {
     const raw = String(value).trim();
     // Date-only values are already calendar dates. Timestamps are parsed as
@@ -475,7 +475,7 @@ function normalizeHabitDate_(value) {
     } else {
       const parsed = new Date(raw);
       if (isNaN(parsed.getTime())) throw new Error('Tanggal habit tidak valid.');
-      date = Utilities.formatDate(parsed, APP_CONFIG.timezone, 'yyyy-MM-dd');
+      date = Utilities.formatDate(parsed, KK_APP_CONFIG.timezone, 'yyyy-MM-dd');
     }
   }
 
