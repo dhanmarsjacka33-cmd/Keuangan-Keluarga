@@ -19,8 +19,7 @@ function doGet(e) {
 
   return template.evaluate()
     .setTitle(APP_CONFIG.name)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 /**
