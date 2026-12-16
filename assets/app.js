@@ -19,6 +19,9 @@
   var editingTransactionId = '';
   var requestAttempts = {};
   var preferences = readPreferences();
+  var AUTH_SESSION_KEY = 'kk_app_session_v1';
+  var authToken = readAuthToken();
+  var pendingLoginEmail = '';
 
   function createBridgeNonce() {
     var bytes = new Uint8Array(16);
@@ -41,6 +44,40 @@
   }
 
   function byId(id) { return document.getElementById(id); }
+
+  function readAuthToken() {
+    try {
+      return String(localStorage.getItem(AUTH_SESSION_KEY) || '');
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function saveAuthToken(token) {
+    authToken = String(token || '');
+    try { localStorage.setItem(AUTH_SESSION_KEY, authToken); } catch (error) {}
+  }
+
+  function clearAuthToken() {
+    authToken = '';
+    try { localStorage.removeItem(AUTH_SESSION_KEY); } catch (error) {}
+  }
+
+  function showLoginScreen(message, isError) {
+    byId('login-screen').hidden = false;
+    byId('app-shell').hidden = true;
+    byId('logout-app').hidden = true;
+    if (message !== undefined) {
+      byId('login-message').textContent = message || '';
+      byId('login-message').classList.toggle('is-error', !!isError);
+    }
+  }
+
+  function showApplicationScreen() {
+    byId('login-screen').hidden = true;
+    byId('app-shell').hidden = false;
+    byId('logout-app').hidden = false;
+  }
 
   function todayString() {
     var now = new Date();
@@ -226,6 +263,14 @@
   }
 
   function rpc(method, payload) {
+    var requestPayload = Object.assign({}, payload || {});
+    if (method !== 'requestLoginCode' && method !== 'verifyLoginCode') {
+      if (!authToken) {
+        return Promise.reject(new Error('SESSION_INVALID: Silakan masuk menggunakan email anggota keluarga.'));
+      }
+      requestPayload.authToken = authToken;
+    }
+
     return waitForBridge().then(function () {
       return new Promise(function (resolve, reject) {
         requestNumber += 1;
@@ -241,7 +286,7 @@
           type: 'REQUEST',
           id: id,
           method: method,
-          payload: payload || {}
+          payload: requestPayload
         }, bridgeOrigin);
       });
     });
@@ -385,6 +430,7 @@
 
   function render(dataFromServer) {
     data = dataFromServer;
+    showApplicationScreen();
     var dashboard = data.dashboard || {};
     var profile = data.profile || {};
     byId('profile').textContent = (profile.displayName || profile.email || 'Pengguna') +
@@ -436,7 +482,7 @@
     byId('save').disabled = false;
     byId('goal-save').disabled = false;
     byId('refresh').disabled = false;
-    setConnection('Aplikasi siap digunakan', 'Akun Google terverifikasi dan data keluarga berhasil dimuat.', 'online');
+    setConnection('Aplikasi siap digunakan', 'Sesi keluarga terverifikasi dan data berhasil dimuat.', 'online');
     byId('backend-link').hidden = true;
     savePreferences();
   }
@@ -451,22 +497,14 @@
       render(result);
       return loadTransactionHistory();
     }).catch(function (error) {
-      if (!opts.silent) {
-        var reason = String(error && error.message || 'Kesalahan koneksi yang tidak diketahui.');
-        var friendly = reason;
-        if (reason.toLowerCase().indexOf('email akun google tidak terbaca') >= 0 ||
-            reason.toLowerCase().indexOf('google account') >= 0) {
-          friendly = 'Akun Google belum terbaca. Tekan “Login / Izin Google”, lalu pastikan istri memilih akun Google miliknya.';
-        } else if (reason.toLowerCase().indexOf('belum diizinkan') >= 0) {
-          friendly = 'Akun Google ini belum terdaftar sebagai anggota aplikasi. Admin keluarga perlu memeriksa pendaftaran anggota.';
-        } else if (reason.toLowerCase().indexOf('permission') >= 0 ||
-                   reason.toLowerCase().indexOf('access denied') >= 0 ||
-                   reason.toLowerCase().indexOf('akses') >= 0) {
-          friendly = 'Akun belum mendapat izin membuka database. Periksa izin spreadsheet dan otorisasi Google.';
-        }
-        setConnection('Akses Google belum tersambung', friendly + ' Detail: ' + reason, 'error');
-        byId('profile').textContent = 'Belum login / belum mendapat izin Google';
-        byId('backend-link').hidden = false;
+      var reason = String(error && error.message || 'Kesalahan koneksi yang tidak diketahui.');
+      if (reason.indexOf('SESSION_INVALID:') === 0) {
+        clearAuthToken();
+        showLoginScreen('Sesi masuk sudah berakhir. Masuk kembali menggunakan kode yang dikirim ke email.', true);
+      } else if (!opts.silent) {
+        setConnection('Koneksi belum siap', reason, 'error');
+        byId('backend-link').hidden = true;
+        if (!authToken) showLoginScreen(reason, true);
       }
       byId('save').disabled = !data;
       byId('goal-save').disabled = !data;
@@ -1238,6 +1276,97 @@
   });
 
 
+
+  // Email verification login. The backend sends a one-time code to active family members.
+  byId('login-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var button = byId('login-submit');
+    var message = byId('login-message');
+    var email = pendingLoginEmail || byId('login-email').value.trim().toLowerCase();
+    button.disabled = true;
+
+    if (!pendingLoginEmail) {
+      rpc('requestLoginCode', { email: email }).then(function (result) {
+        pendingLoginEmail = email;
+        byId('login-email').readOnly = true;
+        byId('login-code-wrap').hidden = false;
+        byId('login-code').required = true;
+        byId('login-back').hidden = false;
+        button.textContent = 'Verifikasi dan masuk';
+        message.textContent = result.message || 'Periksa email untuk mendapatkan kode masuk.';
+        message.classList.remove('is-error');
+        byId('login-code').focus();
+      }).catch(function (error) {
+        message.textContent = error.message || 'Kode belum berhasil dikirim.';
+        message.classList.add('is-error');
+      }).finally(function () {
+        button.disabled = false;
+      });
+      return;
+    }
+
+    var code = byId('login-code').value.trim();
+    rpc('verifyLoginCode', { email: pendingLoginEmail, code: code }).then(function (result) {
+      if (!result || !result.token) throw new Error('Sesi masuk tidak berhasil dibuat. Minta kode baru.');
+      saveAuthToken(result.token);
+      byId('login-code').value = '';
+      message.textContent = 'Berhasil masuk. Memuat data keluarga...';
+      message.classList.remove('is-error');
+      return loadDashboard();
+    }).catch(function (error) {
+      message.textContent = error.message || 'Kode belum dapat diverifikasi.';
+      message.classList.add('is-error');
+      if (String(error.message || '').indexOf('SESSION_INVALID:') === 0) clearAuthToken();
+    }).finally(function () {
+      button.disabled = false;
+    });
+  });
+
+  byId('login-resend').addEventListener('click', function () {
+    if (!pendingLoginEmail) return;
+    var resend = byId('login-resend');
+    resend.disabled = true;
+    rpc('requestLoginCode', { email: pendingLoginEmail }).then(function (result) {
+      byId('login-message').textContent = result.message || 'Periksa email Anda.';
+      byId('login-message').classList.remove('is-error');
+    }).catch(function (error) {
+      byId('login-message').textContent = error.message || 'Kode belum berhasil dikirim.';
+      byId('login-message').classList.add('is-error');
+    }).finally(function () {
+      resend.disabled = false;
+    });
+  });
+
+  byId('login-back').addEventListener('click', function () {
+    pendingLoginEmail = '';
+    byId('login-email').readOnly = false;
+    byId('login-code').required = false;
+    byId('login-code').value = '';
+    byId('login-code-wrap').hidden = true;
+    byId('login-back').hidden = true;
+    byId('login-submit').textContent = 'Kirim kode masuk';
+    byId('login-message').textContent = '';
+    byId('login-message').classList.remove('is-error');
+  });
+
+  byId('logout-app').addEventListener('click', function () {
+    var button = this;
+    button.disabled = true;
+    rpc('logout', {}).catch(function () {}).finally(function () {
+      clearAuthToken();
+      data = null;
+      showLoginScreen('Anda sudah keluar dari aplikasi. Masuk kembali menggunakan email.', false);
+      pendingLoginEmail = '';
+      byId('login-email').readOnly = false;
+      byId('login-code').required = false;
+      byId('login-code').value = '';
+      byId('login-code-wrap').hidden = true;
+      byId('login-back').hidden = true;
+      byId('login-submit').textContent = 'Kirim kode masuk';
+      button.disabled = false;
+    });
+  });
+
   // Progressive Web App installation. The financial data still syncs to GAS online.
   (function setupInstallSupport() {
     var installButton = byId('install-app');
@@ -1289,19 +1418,29 @@
   }
 
   if (!backendUrlIsValid) {
-    setConnection('Backend belum dikonfigurasi', 'Isi assets/config.js dengan URL Web App GAS yang berakhiran /exec.', 'error');
-    byId('profile').textContent = 'Menunggu URL backend';
+    showLoginScreen('Alamat backend belum dikonfigurasi. Hubungi admin aplikasi.', true);
+    setConnection('Backend belum dikonfigurasi', 'Periksa URL Web App GAS di assets/config.js.', 'error');
+    byId('profile').textContent = 'Backend belum dikonfigurasi';
     byId('save').disabled = true;
     byId('goal-save').disabled = true;
     byId('refresh').disabled = true;
   } else {
-    byId('backend-link').href = backendUrl + (backendUrl.indexOf('?') === -1 ? '?setup=1' : '&setup=1');
-    byId('backend-link').textContent = 'Login / Izin Google';
+    byId('backend-link').hidden = true;
     byId('type').value = preferences.type;
     byId('date').value = todayString();
     updateTypeButtons();
-    setConnection('Menghubungkan ke Google Apps Script', 'Menyiapkan koneksi aman ke database keluarga...', '');
+    setConnection('Menghubungkan ke layanan keluarga', 'Menyiapkan koneksi aman ke database...', '');
     startBackendBridge();
-    loadDashboard().catch(function () {});
+
+    if (authToken) {
+      showLoginScreen('Memeriksa sesi masuk yang tersimpan...', false);
+      loadDashboard().catch(function (error) {
+        if (authToken && String(error && error.message || '').indexOf('SESSION_INVALID:') !== 0) {
+          showLoginScreen('Koneksi belum berhasil. Periksa internet, lalu muat ulang aplikasi.', true);
+        }
+      });
+    } else {
+      showLoginScreen('Masuk menggunakan email anggota keluarga. Kode verifikasi akan dikirim ke email tersebut.', false);
+    }
   }
 })();
