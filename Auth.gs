@@ -23,8 +23,61 @@ function doGet(e) {
  * Keep this allowlist explicit; never call an arbitrary function name sent by the browser.
  * Each routed service performs its own server-side identity and input validation.
  */
+/**
+ * Safe, self-only connection diagnostics for first-time family members.
+ * This exposes only the current visitor's own email and access flags.
+ */
+function getLoginDiagnostics() {
+  const email = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+  const properties = PropertiesService.getScriptProperties();
+  const allowedEmails = String(properties.getProperty(APP_CONFIG.allowedEmailsProperty) || '')
+    .split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
+  const result = {
+    email: email,
+    emailReadable: Boolean(email),
+    allowed: false,
+    profileFound: false,
+    databaseReadable: false,
+    ready: false,
+    message: ''
+  };
+
+  if (!email) {
+    result.message = 'Google belum memberikan identitas akun. Pastikan istri login ke akun Google miliknya, lalu buka halaman Hubungkan akun Google secara langsung dan tekan tombol periksa akses.';
+    return result;
+  }
+
+  result.allowed = allowedEmails.includes(email);
+  if (!result.allowed) {
+    result.message = 'Akun Google yang sedang digunakan belum masuk daftar anggota aplikasi. Admin keluarga perlu mendaftarkan akun ini.';
+    return result;
+  }
+
+  try {
+    const profile = getTableObjects_('USERS').find(row =>
+      String(row.email || '').trim().toLowerCase() === email
+    );
+    result.databaseReadable = true;
+    result.profileFound = Boolean(profile && isActiveRow_(profile));
+    if (!result.profileFound) {
+      result.message = 'Akun sudah diizinkan, tetapi profilnya belum aktif/terdaftar pada tabel USERS. Admin keluarga perlu memeriksa pendaftaran anggota.';
+      return result;
+    }
+  } catch (error) {
+    result.message = 'Akun sudah dikenali, tetapi belum dapat membaca database. Pastikan spreadsheet Keuangan Keluarga dibagikan sebagai Editor kepada akun ini. Detail: ' +
+      String(error && error.message || error);
+    return result;
+  }
+
+  result.ready = true;
+  result.message = 'Akun Google dikenali, sudah terdaftar, dan dapat membaca database. Sedang memeriksa koneksi aplikasi...';
+  return result;
+}
+
 function rpc(method, payload) {
   switch (String(method || '')) {
+    case 'getLoginDiagnostics':
+      return getLoginDiagnostics();
     case 'getBootstrapData':
       return getBootstrapData();
     case 'createTransaction':
