@@ -1,62 +1,48 @@
 # Instalasi Keuangan Keluarga
 
-Aplikasi dibagi menjadi dua deployment: GitHub Pages untuk tampilan dan Google Apps Script untuk backend.
+Aplikasi memakai GitHub Pages sebagai frontend, Google Apps Script (GAS) sebagai backend, dan Google Sheets sebagai database.
 
-## A. Siapkan backend Google Apps Script
+## A. Backend Google Apps Script
 
-1. Buka https://script.google.com dengan akun Google admin dan buat project **Keuangan Keluarga**.
-2. Salin file backend dari repository ke project GAS: semua file `.gs`, `Bridge.html`, dan `appsscript.json`. Jangan salin `index.html` atau folder `assets/` ke GAS.
-3. Jalankan `initializeDatabase()` dari editor Apps Script satu kali dan berikan izin. Fungsi ini membuat spreadsheet database beserta tabel awal.
-4. Simpan URL spreadsheet hasil eksekusi.
-5. Tambahkan pasangan melalui fungsi pembantu sementara:
-   ```javascript
-   function addSpouseOnce() {
-     return addFamilyMember('EMAIL_PASANGAN', 'Istri');
-   }
-   ```
-   Ganti placeholder dengan email Google pasangan, jalankan sekali, lalu hapus fungsi pembantu dari project.
-6. Bagikan spreadsheet database sebagai **Editor** kepada akun pasangan. Dengan deployment sebagai pengguna yang mengakses, akun pasangan perlu memiliki izin ke spreadsheet.
-7. Buka **Deploy > New deployment > Web app**. Pilih **Execute as: User accessing the web app**. Pilih akses yang mengizinkan anggota keluarga membuka web app; allowlist email tetap memeriksa siapa yang boleh memakai data.
-8. Deploy dan salin URL berakhiran `/exec`. Jangan menaruh URL spreadsheet atau kredensial lain di frontend.
-9. Setelah mengubah file GAS, buat versi deployment baru atau edit deployment yang sudah ada agar perubahan backend aktif.
+1. Buka project Apps Script yang sudah terhubung dengan database keluarga.
+2. Pastikan file berikut ada di project GAS: seluruh file `.gs`, file HTML **`RpcBridge.html`** (nama file di editor Apps Script: `RpcBridge`), dan `appsscript.json`. File `Bridge.html` lama tidak dipakai oleh versi ini.
+3. Periksa bahwa `Auth.gs` menjalankan `HtmlService.createTemplateFromFile('RpcBridge')`. Nama file HTML harus sama persis dengan nama template tersebut.
+4. Jalankan `authorizeEmailLogin()` satu kali dari editor Apps Script menggunakan akun admin/deployer. Setujui izin pengiriman email ketika diminta. Fungsi ini hanya mengotorisasi layanan email; akun pengguna yang boleh masuk tetap dibatasi oleh daftar anggota aktif pada tabel `USERS`.
+5. Pastikan `appsscript.json` memiliki pengaturan berikut:
+   - `webapp.executeAs`: `USER_DEPLOYING`
+   - `webapp.access`: `ANYONE_ANONYMOUS`
+   - OAuth scope `https://www.googleapis.com/auth/script.send_mail` dan `https://www.googleapis.com/auth/spreadsheets`.
+6. Buka **Deploy > Manage deployments**, edit deployment Web App yang digunakan, pilih **Execute as: Me** dan **Who has access: Anyone**, lalu pilih **New version** dan deploy. Pastikan URL `/exec` tetap sama seperti yang dipakai frontend.
+7. Setelah mengubah file backend, selalu terbitkan versi deployment baru. Menyimpan file di editor saja tidak memperbarui deployment aktif.
 
-### Otorisasi akun Google pertama kali
+### Catatan autentikasi
 
-Jika halaman GitHub Pages tidak bisa mengotorisasi Google dari iframe, buka URL GAS `/exec` langsung di tab baru. Pada halaman **Keuangan Keluarga — koneksi backend**, tekan **Periksa akses akun Google** dan selesaikan layar izin Google. Setelah berhasil, kembali ke GitHub Pages dan muat ulang. Ulangi menggunakan akun pasangan saat menguji akun pasangan.
+- Pengguna masuk memakai email anggota keluarga yang sudah aktif di tabel `USERS`.
+- GAS mengirim kode verifikasi 6 digit melalui email. Kode berlaku 10 menit dan hanya dapat dipakai sekali.
+- Setelah kode benar, aplikasi menyimpan sesi selama 30 hari pada browser/perangkat tersebut.
+- Pengguna tidak perlu keluar dari akun Google Chrome atau mengganti akun Google.
+- Bila email kode tidak diterima, periksa Kotak Masuk dan Spam serta pastikan email sama persis dengan yang terdaftar.
 
-## B. Siapkan frontend GitHub Pages
+## B. Frontend GitHub Pages
 
-1. Pastikan file `index.html` berada di root repository bersama folder `assets/`.
-2. Buka `assets/config.js` dan isi `backendUrl` dengan URL deployment GAS yang berakhiran `/exec`. URL ini dapat dilihat publik dan bukan password/token.
-3. Buka repository GitHub > **Settings > Pages**.
-4. Pada **Build and deployment**, pilih **Deploy from a branch**, branch `main`, folder `/(root)`, lalu simpan.
-5. Tunggu sampai GitHub menampilkan alamat website Pages. Untuk repository ini alamat project Pages yang diharapkan adalah:
+1. Pastikan `index.html`, `assets/`, `manifest.webmanifest`, dan `sw.js` berada di repository.
+2. Periksa `assets/config.js`. Nilai `backendUrl` harus berupa URL deployment GAS yang berakhiran `/exec`.
+3. Buka repository GitHub > **Settings > Pages**. Gunakan branch `main` dan folder `/(root)`.
+4. Alamat halaman untuk repository ini adalah:
    `https://dhanmarsjacka33-cmd.github.io/Keuangan-Keluarga/`
-6. Origin yang diizinkan backend sudah dikonfigurasi di `Config.gs` sebagai `https://dhanmarsjacka33-cmd.github.io`. Bila memakai domain lain, sesuaikan `frontendOrigins` lalu deploy ulang GAS.
+5. Origin frontend yang diizinkan backend disimpan di `Config.gs` sebagai `https://dhanmarsjacka33-cmd.github.io`. Bila domain berubah, sesuaikan daftar origin dan deploy ulang GAS.
 
-### Catatan paket dan privasi GitHub Pages
+## C. Pemeriksaan koneksi
 
-Menurut dokumentasi GitHub, GitHub Pages pada GitHub Free mensyaratkan repository public. Pada paket yang mendukung Pages dari repository private, situs yang diterbitkan tetap dapat diakses publik. Jangan menyimpan data pribadi keluarga di repository atau frontend. Bila tidak ingin source frontend dibuka publik, gunakan paket GitHub yang mendukung Pages dari repository private; tetap anggap URL situsnya dapat diakses publik.
+1. Buka halaman GitHub Pages dan muat ulang penuh setelah deployment Pages berhasil.
+2. Banner koneksi harus berubah menjadi **Terhubung ke backend** sebelum permintaan login dikirim.
+3. Jika muncul pesan **Jembatan GAS belum mengirim sinyal siap**, periksa bahwa file HTML bernama `RpcBridge` ada di project GAS dan versi Web App terbaru sudah dideploy. File yang dipanggil `Auth.gs` adalah `RpcBridge`, bukan `Bridge`.
+4. Tes email OTP dilakukan setelah koneksi bridge berstatus siap. Jangan mengulang permintaan OTP saat bridge belum siap.
 
-## C. Cara kerja komunikasi
+## D. Sinkronisasi menggunakan clasp (opsional)
 
-1. Halaman GitHub Pages memuat iframe backend GAS.
-2. Frontend dan iframe bertukar pesan menggunakan `postMessage`; origin frontend diperiksa oleh bridge.
-3. Bridge hanya meneruskan tiga aksi yang diizinkan: membaca dashboard, membuat transaksi, dan membuat tujuan tabungan.
-4. GAS memeriksa akun Google dan memvalidasi data sebelum mengubah Google Sheets.
+File `.claspignore` memasukkan seluruh file `.gs`, `RpcBridge.html`, dan `appsscript.json` ke pengiriman GAS. File frontend GitHub Pages tidak ikut dikirim ke project GAS. File HTML aktif yang wajib ikut terkirim adalah `RpcBridge.html`; file `Bridge.html` lama tidak digunakan oleh backend versi ini.
 
-Frontend tidak memanggil Google Sheets secara langsung. Jangan menambah route RPC tanpa validasi akses dan validasi input di backend.
+## E. Pengujian dan keamanan
 
-## D. Saldo awal
-
-Setelah database dibuat, ambil `account_id` dari sheet `ACCOUNTS`. Buat fungsi pembantu lokal di GAS untuk memanggil `setOpeningBalance(accountId, nominal, '2026-12-13')` bagi setiap akun. Setiap akun hanya boleh memiliki satu saldo awal.
-
-## E. Sinkronisasi dengan clasp (opsional)
-
-Install Node.js dan clasp, lalu jalankan `clasp login`. Salin `.clasp.json.example` sebagai `.clasp.json` dan isi Script ID. File `.clasp.json` diabaikan Git.
-
-File `.claspignore` sengaja hanya memasukkan file `.gs`, `Bridge.html`, dan `appsscript.json`, sehingga frontend GitHub Pages tidak ikut dikirim ke project GAS.
-
-## F. Catatan pengujian
-
-Pastikan akun admin dan pasangan dapat masuk, akun yang tidak diizinkan ditolak, dan perubahan saldo hanya terjadi melalui GAS. Gunakan data dummy sebelum seluruh skenario pada `TESTING.md` lulus.
+Gunakan data uji atau salinan spreadsheet untuk skenario transaksi, koreksi, pembatalan, dan pengujian awal. Jangan menaruh ID spreadsheet, token sesi, password, atau data transaksi keluarga di repository publik. URL deployment GAS di frontend bukan password, tetapi semua aksi data tetap harus divalidasi oleh backend.
