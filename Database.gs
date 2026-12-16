@@ -114,3 +114,117 @@ function appendObjects_(name,objects) {
 function writeAuditLog_(entity,id,action,details,actor) {
   appendObject_('AUDIT_LOGS',{log_id:Utilities.getUuid(),entity_type:entity,entity_id:id,action,actor_email:actor,created_at:new Date(),details_json:JSON.stringify(details||{})});
 }
+
+/**
+ * One-time admin correction for a family member's mistyped Google email.
+ * Preserves user IDs, financial rows, habit IDs, logs, and historical values;
+ * only replaces exact email references and the member login/profile key.
+ */
+function correctFamilyMemberEmail(oldEmail, newEmail, displayName) {
+  const actor = String(Session.getActiveUser().getEmail() || '').trim().toLowerCase();
+  const p = PropertiesService.getScriptProperties();
+  const admin = String(p.getProperty(APP_CONFIG.adminEmailProperty) || '').trim().toLowerCase();
+  if (!admin || actor !== admin) throw new Error('Hanya admin keluarga yang dapat mengoreksi email anggota.');
+
+  const oldValue = String(oldEmail || '').trim().toLowerCase();
+  const newValue = String(newEmail || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(oldValue) ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newValue)) {
+    throw new Error('Email lama atau email baru tidak valid.');
+  }
+  if (oldValue === newValue) throw new Error('Email lama dan email baru sama.');
+  if (oldValue === admin) throw new Error('Email administrator tidak boleh dikoreksi dengan fungsi anggota keluarga.');
+
+  const ss = getDatabase_();
+  const users = ss.getSheetByName('USERS');
+  if (!users || users.getLastRow() < 1) throw new Error('Tabel USERS tidak ditemukan.');
+  const headers = users.getRange(1, 1, 1, users.getLastColumn()).getValues()[0].map(v => String(v || ''));
+  const emailCol = headers.indexOf('email') + 1;
+  const activeCol = headers.indexOf('is_active') + 1;
+  if (!emailCol || !activeCol) throw new Error('Kolom email/is_active pada USERS tidak ditemukan.');
+
+  const lastRow = users.getLastRow();
+  const rows = lastRow > 1 ? users.getRange(2, 1, lastRow - 1, users.getLastColumn()).getValues() : [];
+  const oldRows = [];
+  const newRows = [];
+  rows.forEach((row, i) => {
+    const value = String(row[emailCol - 1] || '').trim().toLowerCase();
+    if (value === oldValue) oldRows.push(i + 2);
+    if (value === newValue) newRows.push(i + 2);
+  });
+
+  // Reuse the existing member row when possible. If the corrected email
+  // already has a profile, keep it active and retain the typo row as inactive history.
+  if (newRows.length) {
+    newRows.forEach((row, i) => users.getRange(row, activeCol).setValue(i === 0));
+    oldRows.forEach(row => users.getRange(row, activeCol).setValue(false));
+    if (displayName) users.getRange(newRows[0], headers.indexOf('display_name') + 1).setValue(displayName);
+  } else if (oldRows.length) {
+    users.getRange(oldRows[0], emailCol).setValue(newValue);
+    users.getRange(oldRows[0], activeCol).setValue(true);
+    oldRows.slice(1).forEach(row => users.getRange(row, activeCol).setValue(false));
+    if (displayName && headers.indexOf('display_name') >= 0) {
+      users.getRange(oldRows[0], headers.indexOf('display_name') + 1).setValue(displayName);
+    }
+  } else {
+    upsertUser_(newValue, displayName || 'Istri', 'MEMBER');
+  }
+
+  const updates = [
+    ['ACCOUNTS', 'created_by'],
+    ['SAVING_GOALS', 'created_by'],
+    ['TRANSACTIONS', 'created_by'],
+    ['AUDIT_LOGS', 'actor_email'],
+    ['HABITS', 'owner_email'],
+    ['HABIT_LOGS', 'owner_email'],
+    ['HABIT_ORDER', 'user_email']
+  ];
+  const changed = {};
+  updates.forEach(([sheetName, columnName]) => {
+    changed[sheetName + '.' + columnName] =
+      replaceFamilyEmailInColumn_(ss, sheetName, columnName, oldValue, newValue, false);
+  });
+  changed['HABIT_ORDER.order_id'] =
+    replaceFamilyEmailInColumn_(ss, 'HABIT_ORDER', 'order_id', oldValue, newValue, true);
+
+  const allowed = String(p.getProperty(APP_CONFIG.allowedEmailsProperty) || '')
+    .split(',').map(v => v.trim().toLowerCase()).filter(Boolean);
+  const normalizedAllowed = allowed.filter(value => value !== oldValue);
+  if (!normalizedAllowed.includes(newValue)) normalizedAllowed.push(newValue);
+  p.setProperty(APP_CONFIG.allowedEmailsProperty, normalizedAllowed.join(','));
+
+  return {
+    ok: true,
+    oldEmail: oldValue,
+    newEmail: newValue,
+    migratedReferences: changed,
+    message: 'Email anggota berhasil dikoreksi. Bagikan spreadsheet database sebagai Editor kepada email baru, lalu anggota dapat masuk menggunakan email tersebut.'
+  };
+}
+
+/**
+ * Replaces exact email values. For HABIT_ORDER.order_id, also replaces
+ * the email prefix in IDs such as old@email|OWN.
+ */
+function replaceFamilyEmailInColumn_(ss, sheetName, columnName, oldEmail, newEmail, prefixMatch) {
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet || sheet.getLastRow() < 2 || sheet.getLastColumn() < 1) return 0;
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(v => String(v || ''));
+  const column = headers.indexOf(columnName) + 1;
+  if (!column) return 0;
+
+  const range = sheet.getRange(2, column, sheet.getLastRow() - 1, 1);
+  const values = range.getValues();
+  let changed = 0;
+  values.forEach(row => {
+    const value = String(row[0] || '').trim();
+    const normalized = value.toLowerCase();
+    if (normalized === oldEmail || (prefixMatch && normalized.indexOf(oldEmail + '|') === 0)) {
+      row[0] = prefixMatch ? newEmail + value.slice(oldEmail.length) : newEmail;
+      changed++;
+    }
+  });
+  if (changed) range.setValues(values);
+  return changed;
+}
+
