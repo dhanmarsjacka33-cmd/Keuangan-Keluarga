@@ -247,6 +247,7 @@ function authenticateAppSession_(tokenValue) {
     .getProperty(KK_APP_CONFIG.adminEmailProperty) || '').trim().toLowerCase();
   return {
     email: email,
+    displayName: String(member.display_name || email),
     isAdmin: email === adminEmail,
     mustChangePassword: member.must_change_password === true ||
       String(member.must_change_password).toLowerCase() === 'true'
@@ -317,12 +318,9 @@ function requireAdminEditorAccess_() {
 
 function getAuthenticatedProfile() {
   const user = getCurrentUser_();
-  const profile = getTableObjects_('USERS').find(r =>
-    String(r.email || '').trim().toLowerCase() === user.email
-  );
   return {
     email: user.email,
-    displayName: profile ? profile.display_name : user.email,
+    displayName: user.displayName || user.email,
     isAdmin: user.isAdmin
   };
 }
