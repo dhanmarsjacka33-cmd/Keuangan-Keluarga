@@ -409,7 +409,16 @@
         '<div class="receivable-amount-grid"><div><small>Total penjualan</small><b>' + money(customer.totalSales) +
         '</b></div><div><small>Sudah dibayar</small><b>' + money(customer.totalPaid) +
         '</b></div><div><small>Sisa piutang</small><b class="receivable-outstanding">' + money(customer.outstanding) +
-        '</b></div></div></article>';
+        '</b></div></div>' +
+        (customer.history && customer.history.length
+          ? '<details class="customer-history"><summary>Riwayat pembelian (' + customer.history.length + ')</summary>' +
+            customer.history.map(function (sale) {
+              return '<div class="customer-history-row"><span>' + escapeHtml(sale.date) + ' · ' +
+                escapeHtml(sale.description || 'Penjualan') + '</span><b>' + money(sale.originalAmount) +
+                '</b><small>Terbayar ' + money(sale.paidAmount) + ' · Sisa ' + money(sale.outstanding) + '</small></div>';
+            }).join('') + '</details>'
+          : '<p class="receivable-description">Belum ada riwayat pembelian.</p>') +
+        '</article>';
     }).join('') || '<p class="empty-state">Belum ada pelanggan tersimpan.</p>';
   }
 
