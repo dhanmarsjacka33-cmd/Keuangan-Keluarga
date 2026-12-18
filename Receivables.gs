@@ -88,11 +88,7 @@ function syncLegacyReceivableCustomers_() {
   });
 }
 
-function getCustomers() {
-  getCurrentUser_();
-  syncLegacyReceivableCustomers_();
-  const receivables = getReceivables();
-  const rows = getTableObjects_('CUSTOMERS').filter(isActiveRow_);
+function buildCustomersList_(rows, receivables) {
   return rows.map(customer => {
     const history = receivables.filter(item => item.customerId === String(customer.customer_id));
     return {
@@ -111,6 +107,51 @@ function getCustomers() {
       }))
     };
   }).sort((a, b) => a.name.localeCompare(b.name, 'id'));
+}
+
+function getCustomers() {
+  getCurrentUser_();
+  syncLegacyReceivableCustomers_();
+  const receivables = getReceivables();
+  const rows = getTableObjects_('CUSTOMERS').filter(isActiveRow_);
+  return buildCustomersList_(rows, receivables);
+}
+
+function buildReceivablesList_(rows, transactions) {
+  const paidById = {};
+  transactions.forEach(t => {
+    if (t.status !== 'POSTED') return;
+    const id = String(t.receivable_id || '');
+    if (!id) return;
+    const amount = Number(t.amount || 0);
+    if (t.transaction_type === 'INCOME') paidById[id] = (paidById[id] || 0) + amount;
+    else if (t.transaction_type === 'EXPENSE') paidById[id] = (paidById[id] || 0) - amount;
+  });
+  return rows.map(r => {
+    const original = Number(r.original_amount || 0);
+    const paid = Math.max(0, Math.min(original, paidById[String(r.receivable_id)] || 0));
+    const outstanding = Math.max(0, original - paid);
+    return {
+      id: String(r.receivable_id),
+      customerId: String(r.customer_id || ''),
+      date: formatDate_(r.sale_date),
+      customerName: String(r.customer_name || ''),
+      whatsapp: String(r.whatsapp || ''),
+      description: String(r.description || ''),
+      originalAmount: original,
+      paidAmount: paid,
+      outstanding: outstanding,
+      status: outstanding <= 0 ? 'LUNAS' : (paid > 0 ? 'PARTIAL' : 'UNPAID')
+    };
+  }).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function getReceivables() {
+  getCurrentUser_();
+  return buildReceivablesList_(
+    getTableObjects_('RECEIVABLES'),
+    getTableObjects_('TRANSACTIONS')
+  );
 }
 
 function createReceivableSale(payload) {
