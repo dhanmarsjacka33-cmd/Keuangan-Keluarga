@@ -547,8 +547,13 @@
       // Fetch heavier supporting sections only when they approach the viewport.
       // Already-opened sections are refreshed after ledger changes.
       setupDeferredDataLoading();
-      if (historyLoaded) loadTransactionHistory(true);
-      if (receivablesLoaded) loadReceivableData(true);
+      if (opts.refreshSupplemental) {
+        loadTransactionHistory(true);
+        loadReceivableData(true);
+      } else {
+        if (historyLoaded) loadTransactionHistory(true);
+        if (receivablesLoaded) loadReceivableData(true);
+      }
       return result;
     }).catch(function (error) {
       var reason = String(error && error.message || 'Kesalahan koneksi yang tidak diketahui.');
@@ -1387,7 +1392,7 @@
   });
 
   byId('refresh').addEventListener('click', function () {
-    loadDashboard().catch(function () {});
+    loadDashboard({ refreshSupplemental: true }).catch(function () {});
   });
 
   byId('goal-form').addEventListener('submit', function (event) {
