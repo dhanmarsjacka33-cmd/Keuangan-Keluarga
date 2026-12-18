@@ -8,6 +8,7 @@
   var historyPage = 1;
   var historyPageSize = 20;
   var historyAttempt = null;
+  var historyLatestItems = [];
   var editingTransactionId = '';
   var requestAttempts = {};
   var preferences = readPreferences();
@@ -232,46 +233,61 @@
     }), 'Semua kategori', oldCategory);
   }
 
+  function renderHistoryEntry(row, includeActions) {
+    var title = row.description || row.typeLabel || row.type;
+    var details = [row.date, row.categoryName, row.fromAccountName && row.toAccountName ?
+      row.fromAccountName + ' → ' + row.toAccountName :
+      (row.fromAccountName || row.toAccountName), row.createdByName].filter(Boolean).join(' · ');
+    var amountClass = row.type === 'INCOME' || row.type === 'OPENING_BALANCE' ? 'is-income' :
+      (row.type === 'EXPENSE' ? 'is-expense' : '');
+    var amountPrefix = row.type === 'INCOME' || row.type === 'OPENING_BALANCE' ? '+' :
+      (row.type === 'EXPENSE' ? '−' : '↔ ');
+    var badge = '';
+    if (row.isCancelled) badge = '<span class="history-badge is-warning">SUDAH DIBATALKAN / DIKOREKSI</span>';
+    else if (row.isReversal) badge = '<span class="history-badge is-success">CATATAN PEMBALIK</span>';
+    else if (row.type === 'OPENING_BALANCE') badge = '<span class="history-badge">SALDO AWAL</span>';
+
+    var actions = '';
+    if (includeActions && row.canModify) {
+      actions = '<div class="history-actions">' +
+        '<button type="button" data-action="correct" data-id="' + escapeHtml(row.transactionId) + '">Koreksi</button>' +
+        '<button type="button" class="danger" data-action="cancel" data-id="' + escapeHtml(row.transactionId) + '">Batalkan</button>' +
+        '</div>';
+    }
+
+    return '<article class="history-entry">' +
+      '<div class="history-entry-top">' +
+        '<div class="history-entry-title"><strong>' + escapeHtml(title) + '</strong>' +
+        '<small class="history-entry-meta">' + escapeHtml(row.typeLabel) + ' · ' + escapeHtml(details) +
+        (includeActions && row.createdAt ? '<br>Dicatat: ' + escapeHtml(row.createdAt) : '') +
+        '</small>' + badge + '</div>' +
+        '<b class="history-entry-amount ' + amountClass + '">' + amountPrefix + money(row.amount) + '</b>' +
+      '</div>' + actions +
+    '</article>';
+  }
+
   function renderHistory(response) {
     var items = response.items || [];
+    var filtersActive = ['history-search', 'history-type', 'history-account', 'history-category',
+      'history-from', 'history-to'].some(function (id) { return Boolean(byId(id).value); });
+    if (Number(response.page || 1) === 1 && !filtersActive) {
+      historyLatestItems = items.slice(0, 5);
+    }
+
     byId('history-count').textContent = response.total + ' transaksi';
     byId('history-page-info').textContent = 'Halaman ' + response.page + ' dari ' + response.totalPages;
     byId('history-prev').disabled = !response.hasPrevious;
     byId('history-next').disabled = !response.hasNext;
 
-    var html = items.map(function (row) {
-      var title = row.description || row.typeLabel || row.type;
-      var details = [row.date, row.categoryName, row.fromAccountName && row.toAccountName ?
-        row.fromAccountName + ' → ' + row.toAccountName :
-        (row.fromAccountName || row.toAccountName), row.createdByName].filter(Boolean).join(' · ');
-      var amountClass = row.type === 'INCOME' || row.type === 'OPENING_BALANCE' ? 'is-income' :
-        (row.type === 'EXPENSE' ? 'is-expense' : '');
-      var amountPrefix = row.type === 'INCOME' || row.type === 'OPENING_BALANCE' ? '+' :
-        (row.type === 'EXPENSE' ? '−' : '↔ ');
-      var badge = '';
-      if (row.isCancelled) badge = '<span class="history-badge is-warning">SUDAH DIBATALKAN / DIKOREKSI</span>';
-      else if (row.isReversal) badge = '<span class="history-badge is-success">CATATAN PEMBALIK</span>';
-      else if (row.type === 'OPENING_BALANCE') badge = '<span class="history-badge">SALDO AWAL</span>';
-
-      var actions = '';
-      if (row.canModify) {
-        actions = '<div class="history-actions">' +
-          '<button type="button" data-action="correct" data-id="' + escapeHtml(row.transactionId) + '">Koreksi</button>' +
-          '<button type="button" class="danger" data-action="cancel" data-id="' + escapeHtml(row.transactionId) + '">Batalkan</button>' +
-          '</div>';
-      }
-
-      return '<article class="history-entry">' +
-        '<div class="history-entry-top">' +
-          '<div class="history-entry-title"><strong>' + escapeHtml(title) + '</strong>' +
-          '<small class="history-entry-meta">' + escapeHtml(row.typeLabel) + ' · ' + escapeHtml(details) +
-          (row.createdAt ? '<br>Dicatat: ' + escapeHtml(row.createdAt) : '') + '</small>' + badge + '</div>' +
-          '<b class="history-entry-amount ' + amountClass + '">' + amountPrefix + money(row.amount) + '</b>' +
-        '</div>' + actions +
-      '</article>';
+    var previewHtml = historyLatestItems.map(function (row) {
+      return renderHistoryEntry(row, false);
     }).join('');
+    byId('history-preview-list').innerHTML = previewHtml ||
+      '<p class="empty-state history-empty">Belum ada transaksi yang dapat ditampilkan.</p>';
 
-    byId('history-list').innerHTML = html || '<p class="empty-state history-empty">Tidak ada transaksi yang cocok dengan filter ini.</p>';
+    var html = items.map(function (row) { return renderHistoryEntry(row, true); }).join('');
+    byId('history-list').innerHTML = html ||
+      '<p class="empty-state history-empty">Tidak ada transaksi yang cocok dengan filter ini.</p>';
   }
 
   function renderCustomers(items) {
@@ -628,6 +644,7 @@
   var editingHabitId = '';
   var habitSaving = new Set();
   var habitOrderSaving = new Set();
+  var habitOrderMode = false;
   var habitDayNames = { 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab', 7: 'Min' };
 
   function habitDateLabel(value) {
@@ -668,13 +685,22 @@
       '</span></div>';
   }
 
+  function habitActionsMenuHtml(habit, family) {
+    if (family ? !habit.createdByMe : !habit.createdByMe) return '';
+    var actionAttribute = family ? 'data-family-action' : 'data-habit-action';
+    return '<details class="habit-actions-menu"><summary aria-label="Tindakan kebiasaan" title="Tindakan lainnya">•••</summary>' +
+      '<div class="habit-actions-popover">' +
+      '<button type="button" class="habit-menu-action" ' + actionAttribute + '="edit" data-id="' + escapeHtml(habit.id) + '">Edit</button>' +
+      '<button type="button" class="habit-menu-action is-danger" ' + actionAttribute + '="archive" data-id="' + escapeHtml(habit.id) + '">Arsip</button>' +
+      '</div></details>';
+  }
+
   function habitCardHtml(habit, mine, index, total) {
     var listKey = mine ? 'OWN' : 'SHARED';
     var saving = habitSaving.has('personal:' + habit.id);
-    var actions = mine
-      ? '<div class="habit-row-actions"><button type="button" class="habit-mini-action" data-habit-action="edit" data-id="' + escapeHtml(habit.id) + '">Edit</button>' +
-        '<button type="button" class="habit-mini-action is-danger" data-habit-action="archive" data-id="' + escapeHtml(habit.id) + '">Arsip</button></div>'
-      : '';
+    var status = '<span class="habit-status ' + (habit.isDone ? 'is-done' : '') + '">' +
+      (habit.isDone ? 'Selesai' : 'Belum') + '</span>';
+    var actions = mine ? habitActionsMenuHtml(habit, false) : '';
     var tools = habitOrderControlsHtml(listKey, habit.id, index, total);
     return '<article class="habit-row ' + (habit.isDone ? 'is-complete' : '') +
       '" data-order-row="' + listKey + '" data-order-id="' + escapeHtml(habit.id) + '">' +
@@ -682,7 +708,7 @@
       '" aria-label="Tandai ' + escapeHtml(habit.name) + ' selesai" ' + (habit.isDone ? 'checked ' : '') +
       ((!mine || saving) ? 'disabled ' : '') + '><span class="habit-row-copy"><strong>' + escapeHtml(habit.name) +
       '</strong><small>' + escapeHtml(habit.categoryLabel) + ' · ' + escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small></span></label>' +
-      '<div class="habit-row-tools">' + tools + actions + '</div></article>';
+      '<div class="habit-row-tools">' + status + tools + actions + '</div></article>';
   }
 
   function familyHabitCardHtml(habit, index, total) {
@@ -696,11 +722,7 @@
         '</span><input type="checkbox" aria-label="Status kebiasaan pasangan" ' +
         (habit.doneByPartner ? 'checked ' : '') + 'disabled></label>'
       : '<small class="family-no-partner">Akun pasangan belum aktif</small>';
-    var actions = habit.createdByMe
-      ? '<div class="habit-row-actions"><button type="button" class="habit-mini-action" data-family-action="edit" data-id="' +
-        escapeHtml(habit.id) + '">Edit</button><button type="button" class="habit-mini-action is-danger" data-family-action="archive" data-id="' +
-        escapeHtml(habit.id) + '">Arsip</button></div>'
-      : '';
+    var actions = habitActionsMenuHtml(habit, true);
     var orderTools = habitOrderControlsHtml('FAMILY', habit.id, index, total);
     return '<article class="family-habit-row" data-order-row="FAMILY" data-order-id="' + escapeHtml(habit.id) + '">' +
       '<div class="family-habit-copy"><strong>' + escapeHtml(habit.name) + '</strong><small>' +
@@ -1063,6 +1085,15 @@
   updateHabitScopeFields();
   byId('habit-date').addEventListener('change', loadHabitData);
   byId('habit-refresh').addEventListener('click', loadHabitData);
+  byId('habit-order-toggle').addEventListener('click', function () {
+    habitOrderMode = !habitOrderMode;
+    byId('habit-view').classList.toggle('is-order-mode', habitOrderMode);
+    byId('habit-order-toggle').setAttribute('aria-pressed', habitOrderMode ? 'true' : 'false');
+    byId('habit-order-toggle').textContent = habitOrderMode ? 'Selesai mengatur' : 'Atur urutan';
+    setMessage('habit-message', habitOrderMode
+      ? 'Mode pengurutan aktif. Geser ikon ≡ atau gunakan tombol naik/turun.'
+      : 'Mode pengurutan selesai.', false);
+  });
   byId('habit-cancel-edit').addEventListener('click', resetHabitForm);
 
   byId('habit-form').addEventListener('submit', function (event) {
@@ -1119,6 +1150,8 @@
     if (!button || !habitData) return;
     var id = button.getAttribute('data-id');
     var action = button.getAttribute('data-habit-action');
+    var actionMenu = button.closest('.habit-actions-menu');
+    if (actionMenu) actionMenu.open = false;
     var habit = (habitData.ownHabits || []).find(function (item) { return item.id === id; });
     if (!habit) return;
     if (action === 'edit') { editHabit(habit); return; }
@@ -1448,6 +1481,8 @@
     if (!button || !habitData) return;
     var id = button.getAttribute('data-id');
     var action = button.getAttribute('data-family-action');
+    var actionMenu = button.closest('.habit-actions-menu');
+    if (actionMenu) actionMenu.open = false;
     var habit = (habitData.familyHabits || []).find(function (item) { return item.id === id; });
     if (!habit) return;
     if (action === 'edit') { if (!habit.createdByMe) return; editHabit(habit); return; }
