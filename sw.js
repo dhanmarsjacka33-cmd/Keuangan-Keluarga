@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'keuangan-keluarga-pwa-20261218-customers2';
+const CACHE_NAME = 'keuangan-keluarga-pwa-20261218-bridgefix1';
 const APP_SHELL = [
   './',
   './index.html',
   './assets/config.js',
-  './assets/styles.css?v=20261218-customers2',
-  './assets/app.js?v=20261218-customers2',
+  './assets/styles.css?v=20261218-bridgefix1',
+  './assets/app.js?v=20261218-bridgefix1',
   './manifest.webmanifest',
   './assets/icon-192.png',
   './assets/icon-512.png'
