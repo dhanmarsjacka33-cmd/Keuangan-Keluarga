@@ -35,6 +35,36 @@ function doGet(e) {
 }
 
 /**
+ * Cross-origin JSON API used by the GitHub Pages PWA.
+  * The request uses text/plain so browsers can send a simple CORS POST
+  * without an OPTIONS preflight. Authentication remains inside rpc().
+  */
+function doPost(e) {
+  try {
+    const raw = String(e && e.postData && e.postData.contents || '');
+    if (!raw) throw new Error('Permintaan kosong.');
+    if (raw.length > 262144) throw new Error('Permintaan terlalu besar.');
+
+    const request = JSON.parse(raw);
+    const method = String(request.method || '');
+    if (!method || method.length > 80) throw new Error('Metode permintaan tidak valid.');
+
+    const payload = request.payload && typeof request.payload === 'object'
+      ? request.payload : {};
+    const result = rpc(method, payload);
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: true,
+      result: result
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({
+      ok: false,
+      error: String(error && error.message ? error.message : error)
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+/**
  * Run once from the Apps Script editor as the administrator:
  * Set Script Property KK_INITIAL_PASSWORD in Apps Script Project Settings,
  * then run initializeFamilyPasswords() once as the administrator.
