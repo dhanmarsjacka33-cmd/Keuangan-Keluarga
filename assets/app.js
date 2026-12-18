@@ -363,6 +363,24 @@
     });
   }
 
+  function loadReceivableData() {
+    return rpc('getReceivableBootstrapData').then(function (result) {
+      if (!data) return;
+      data.receivables = Array.isArray(result && result.receivables) ? result.receivables : [];
+      data.customers = Array.isArray(result && result.customers) ? result.customers : [];
+      renderReceivables(data.receivables);
+      renderCustomers(data.customers);
+      setMessage('receivable-message', '', false);
+    }).catch(function (error) {
+      setMessage('receivable-message',
+        error.message || 'Data piutang belum berhasil dimuat. Tekan Perbarui.', true);
+      byId('receivable-list').innerHTML =
+        '<p class="empty-state">Data piutang belum berhasil dimuat.</p>';
+      byId('customer-list').innerHTML =
+        '<p class="empty-state">Database pelanggan belum berhasil dimuat.</p>';
+    });
+  }
+
   function selectDifferentDestination() {
     var from = byId('from').value;
     var to = byId('to');
@@ -408,7 +426,11 @@
   }
 
   function render(dataFromServer) {
+    var previousCustomers = data && Array.isArray(data.customers) ? data.customers : null;
+    var previousReceivables = data && Array.isArray(data.receivables) ? data.receivables : null;
     data = dataFromServer;
+    if (!Array.isArray(data.customers) && previousCustomers) data.customers = previousCustomers;
+    if (!Array.isArray(data.receivables) && previousReceivables) data.receivables = previousReceivables;
     showApplicationScreen();
     var dashboard = data.dashboard || {};
     var profile = data.profile || {};
@@ -449,8 +471,8 @@
       selectDifferentDestination();
     }
 
-    renderCustomers(data.customers || []);
-    renderReceivables(data.receivables || []);
+    if (Array.isArray(data.customers)) renderCustomers(data.customers);
+    if (Array.isArray(data.receivables)) renderReceivables(data.receivables);
 
     populateHistoryFilters();
 
@@ -478,9 +500,10 @@
     }
     return rpc('getBootstrapData').then(function (result) {
       render(result);
-      // The dashboard is ready once bootstrap data arrives. Load history
-      // independently so a long history scan never delays the first screen.
+      // Keep the first screen light. History, piutang and customer details
+      // load in parallel after the financial dashboard is already visible.
       loadTransactionHistory();
+      loadReceivableData();
       return result;
     }).catch(function (error) {
       var reason = String(error && error.message || 'Kesalahan koneksi yang tidak diketahui.');
