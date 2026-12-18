@@ -394,7 +394,7 @@
     var rows = Array.isArray(items) ? items : [];
     var total = rows.reduce(function (sum, item) { return sum + Number(item.outstanding || 0); }, 0);
     byId('receivable-total').textContent = money(total);
-    var accounts = (data && data.accounts || []).filter(function (account) { return account.type !== 'SAVINGS' || true; });
+    var accounts = (data && data.accounts || []);
     var accountOptions = accounts.map(function (account) {
       return '<option value="' + escapeHtml(account.id) + '">' + escapeHtml(account.name) + '</option>';
     }).join('');
