@@ -1258,9 +1258,10 @@
       clearRequestId('receivable-create');
       byId('receivable-form').reset();
       byId('receivable-date').value = todayString();
-      return loadDashboard({ silent: true });
-    }).then(function () {
       setMessage('receivable-message', '✓ Piutang tersimpan. Belum ada pemasukan atau perubahan saldo kas.', false);
+      return loadDashboard({ silent: true }).catch(function () {
+        setMessage('receivable-message', '✓ Piutang tersimpan. Data belum termuat ulang; tekan Perbarui.', false);
+      });
     }).catch(function (error) {
       setMessage('receivable-message', error.message || 'Piutang belum berhasil disimpan.', true);
     }).finally(function () {
@@ -1288,9 +1289,10 @@
     button.textContent = 'Menyimpan...';
     rpc('recordReceivablePayment', payload).then(function () {
       clearRequestId(actionKey);
-      return loadDashboard({ silent: true });
-    }).then(function () {
       setMessage('receivable-message', '✓ Pembayaran dicatat sebagai pemasukan dan saldo akun penerima bertambah.', false);
+      return loadDashboard({ silent: true }).catch(function () {
+        setMessage('receivable-message', '✓ Pembayaran tersimpan. Data belum termuat ulang; tekan Perbarui.', false);
+      });
     }).catch(function (error) {
       button.disabled = false;
       button.textContent = 'Simpan pembayaran';
