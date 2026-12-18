@@ -296,7 +296,7 @@
 
   function rpc(method, payload) {
     var requestPayload = Object.assign({}, payload || {});
-    if (method !== 'requestLoginCode' && method !== 'verifyLoginCode') {
+    if (method !== 'loginWithPassword') {
       if (!authToken) {
         return Promise.reject(new Error('SESSION_INVALID: Silakan masuk menggunakan email anggota keluarga.'));
       }
@@ -532,7 +532,7 @@
       var reason = String(error && error.message || 'Kesalahan koneksi yang tidak diketahui.');
       if (reason.indexOf('SESSION_INVALID:') >= 0) {
         clearAuthToken();
-        showLoginScreen('Sesi masuk sudah berakhir. Masuk kembali menggunakan kode yang dikirim ke email.', true);
+        showLoginScreen('Sesi masuk sudah berakhir. Masuk kembali menggunakan email dan kata sandi.', true);
       } else if (!opts.silent) {
         setConnection('Koneksi belum siap', reason, 'error');
         byId('backend-link').hidden = true;
@@ -1309,76 +1309,66 @@
 
 
 
-  // Email verification login. The backend sends a one-time code to active family members.
+  // Email/password login; force replacement of the initial password on first use.
   byId('login-form').addEventListener('submit', function (event) {
     event.preventDefault();
     var button = byId('login-submit');
     var message = byId('login-message');
-    var email = pendingLoginEmail || byId('login-email').value.trim().toLowerCase();
+    var email = byId('login-email').value.trim().toLowerCase();
+    var password = byId('login-password').value;
     button.disabled = true;
-
-    if (!pendingLoginEmail) {
-      rpc('requestLoginCode', { email: email }).then(function (result) {
-        pendingLoginEmail = email;
-        byId('login-email').readOnly = true;
-        byId('login-code-wrap').hidden = false;
-        byId('login-code').required = true;
-        byId('login-back').hidden = false;
-        button.textContent = 'Verifikasi dan masuk';
-        message.textContent = result.message || 'Periksa email untuk mendapatkan kode masuk.';
-        message.classList.remove('is-error');
-        byId('login-code').focus();
-      }).catch(function (error) {
-        message.textContent = error.message || 'Kode belum berhasil dikirim.';
-        message.classList.add('is-error');
-      }).finally(function () {
-        button.disabled = false;
-      });
-      return;
-    }
-
-    var code = byId('login-code').value.trim();
-    rpc('verifyLoginCode', { email: pendingLoginEmail, code: code }).then(function (result) {
-      if (!result || !result.token) throw new Error('Sesi masuk tidak berhasil dibuat. Minta kode baru.');
+    message.textContent = 'Memeriksa akun...';
+    message.classList.remove('is-error');
+    rpc('loginWithPassword', { email: email, password: password }).then(function (result) {
+      if (!result || !result.token) throw new Error('Sesi masuk tidak berhasil dibuat. Coba lagi.');
       saveAuthToken(result.token);
-      byId('login-code').value = '';
+      byId('login-password').value = '';
+      if (result.mustChangePassword) {
+        byId('login-form').hidden = true;
+        byId('password-change-wrap').hidden = false;
+        byId('password-change-message').textContent = 'Silakan buat kata sandi baru untuk keamanan akun.';
+        byId('new-password').focus();
+        return;
+      }
       message.textContent = 'Berhasil masuk. Memuat data keluarga...';
-      message.classList.remove('is-error');
       return loadDashboard();
     }).catch(function (error) {
-      message.textContent = error.message || 'Kode belum dapat diverifikasi.';
+      message.textContent = error.message || 'Login belum berhasil.';
       message.classList.add('is-error');
       if (String(error.message || '').indexOf('SESSION_INVALID:') >= 0) clearAuthToken();
-    }).finally(function () {
-      button.disabled = false;
-    });
+    }).finally(function () { button.disabled = false; });
   });
 
-  byId('login-resend').addEventListener('click', function () {
-    if (!pendingLoginEmail) return;
-    var resend = byId('login-resend');
-    resend.disabled = true;
-    rpc('requestLoginCode', { email: pendingLoginEmail }).then(function (result) {
-      byId('login-message').textContent = result.message || 'Periksa email Anda.';
-      byId('login-message').classList.remove('is-error');
+  byId('password-change-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var nextPassword = byId('new-password').value;
+    var confirmation = byId('confirm-password').value;
+    var message = byId('password-change-message');
+    var button = byId('password-change-submit');
+    if (nextPassword.length < 8) {
+      message.textContent = 'Kata sandi baru minimal 8 karakter.';
+      message.classList.add('is-error');
+      return;
+    }
+    if (nextPassword !== confirmation) {
+      message.textContent = 'Ulangi kata sandi dengan benar; kedua isian belum sama.';
+      message.classList.add('is-error');
+      return;
+    }
+    button.disabled = true;
+    message.textContent = 'Menyimpan kata sandi baru...';
+    message.classList.remove('is-error');
+    rpc('changePassword', { newPassword: nextPassword }).then(function () {
+      byId('new-password').value = '';
+      byId('confirm-password').value = '';
+      byId('password-change-wrap').hidden = true;
+      byId('login-form').hidden = false;
+      message.textContent = 'Kata sandi berhasil diperbarui. Memuat data keluarga...';
+      return loadDashboard();
     }).catch(function (error) {
-      byId('login-message').textContent = error.message || 'Kode belum berhasil dikirim.';
-      byId('login-message').classList.add('is-error');
-    }).finally(function () {
-      resend.disabled = false;
-    });
-  });
-
-  byId('login-back').addEventListener('click', function () {
-    pendingLoginEmail = '';
-    byId('login-email').readOnly = false;
-    byId('login-code').required = false;
-    byId('login-code').value = '';
-    byId('login-code-wrap').hidden = true;
-    byId('login-back').hidden = true;
-    byId('login-submit').textContent = 'Kirim kode masuk';
-    byId('login-message').textContent = '';
-    byId('login-message').classList.remove('is-error');
+      message.textContent = error.message || 'Kata sandi belum berhasil diperbarui.';
+      message.classList.add('is-error');
+    }).finally(function () { button.disabled = false; });
   });
 
   byId('logout-app').addEventListener('click', function () {
@@ -1387,14 +1377,12 @@
     rpc('logout', {}).catch(function () {}).finally(function () {
       clearAuthToken();
       data = null;
-      showLoginScreen('Anda sudah keluar dari aplikasi. Masuk kembali menggunakan email.', false);
-      pendingLoginEmail = '';
-      byId('login-email').readOnly = false;
-      byId('login-code').required = false;
-      byId('login-code').value = '';
-      byId('login-code-wrap').hidden = true;
-      byId('login-back').hidden = true;
-      byId('login-submit').textContent = 'Kirim kode masuk';
+      showLoginScreen('Anda sudah keluar dari aplikasi. Masuk kembali menggunakan email dan kata sandi.', false);
+      byId('login-form').hidden = false;
+      byId('password-change-wrap').hidden = true;
+      byId('login-form').reset();
+      byId('password-change-form').reset();
+      byId('login-submit').textContent = 'Masuk';
       button.disabled = false;
     });
   });
@@ -1477,7 +1465,7 @@
         }
       });
     } else {
-      showLoginScreen('Masuk menggunakan email anggota keluarga. Kode verifikasi akan dikirim ke email tersebut.', false);
+      showLoginScreen('Masuk menggunakan email dan kata sandi akun keluarga.', false);
     }
   }
 })();
