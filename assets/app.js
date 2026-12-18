@@ -36,6 +36,7 @@
   }
 
   function showLoginScreen(message, isError) {
+    document.documentElement.classList.remove('kk-session-pending');
     byId('login-screen').hidden = false;
     byId('app-shell').hidden = true;
     byId('logout-app').hidden = true;
@@ -46,6 +47,7 @@
   }
 
   function showApplicationScreen() {
+    document.documentElement.classList.remove('kk-session-pending');
     byId('login-screen').hidden = true;
     byId('app-shell').hidden = false;
     byId('logout-app').hidden = false;
@@ -476,7 +478,10 @@
     }
     return rpc('getBootstrapData').then(function (result) {
       render(result);
-      return loadTransactionHistory();
+      // The dashboard is ready once bootstrap data arrives. Load history
+      // independently so a long history scan never delays the first screen.
+      loadTransactionHistory();
+      return result;
     }).catch(function (error) {
       var reason = String(error && error.message || 'Kesalahan koneksi yang tidak diketahui.');
       if (reason.indexOf('SESSION_INVALID:') >= 0) {
@@ -1383,6 +1388,9 @@
         return;
       }
       saveAuthToken(result.token);
+      showApplicationScreen();
+      byId('profile').textContent = 'Membuka data keluarga...';
+      setConnection('Membuka aplikasi', 'Memuat saldo dan akun keluarga...', '');
       message.textContent = 'Berhasil masuk. Memuat data keluarga...';
       return loadDashboard();
     }).catch(function (error) {
@@ -1508,17 +1516,15 @@
     byId('type').value = preferences.type;
     byId('date').value = todayString();
     updateTypeButtons();
-    setConnection('Menghubungkan ke layanan keluarga', 'Menyiapkan koneksi aman ke database...', '');
-    setConnection('Siap terhubung', 'Masuk untuk menyinkronkan data keluarga.', '');
-
     if (authToken) {
-      showLoginScreen('Memeriksa sesi masuk yang tersimpan...', false);
-      loadDashboard().catch(function (error) {
-        if (authToken && String(error && error.message || '').indexOf('SESSION_INVALID:') !== 0) {
-          showLoginScreen('Koneksi belum berhasil. Periksa internet, lalu muat ulang aplikasi.', true);
-        }
-      });
+      // Open the app shell immediately for a remembered session. The server
+      // validates the token in the background; an expired session returns to login.
+      showApplicationScreen();
+      byId('profile').textContent = 'Membuka data keluarga...';
+      setConnection('Membuka aplikasi', 'Memulihkan sesi dan memuat data terbaru...', '');
+      loadDashboard().catch(function () {});
     } else {
+      setConnection('Siap terhubung', 'Masuk untuk menyinkronkan data keluarga.', '');
       showLoginScreen('Masuk menggunakan email dan kata sandi akun keluarga.', false);
     }
   }
