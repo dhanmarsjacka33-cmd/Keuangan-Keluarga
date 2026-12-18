@@ -617,7 +617,6 @@
 
   function habitCardHtml(habit, mine, index, total) {
     var listKey = mine ? 'OWN' : 'SHARED';
-    var visibility = mine ? (habit.visibility === 'PRIVATE' ? 'Pribadi' : 'Dibagikan') : 'Dibagikan pasangan';
     var saving = habitSaving.has('personal:' + habit.id);
     var actions = mine
       ? '<div class="habit-row-actions"><button type="button" class="habit-mini-action" data-habit-action="edit" data-id="' + escapeHtml(habit.id) + '">Edit</button>' +
@@ -629,8 +628,7 @@
       '<label class="habit-checkline"><input class="habit-checkbox" type="checkbox" data-habit-check="personal" data-id="' + escapeHtml(habit.id) +
       '" aria-label="Tandai ' + escapeHtml(habit.name) + ' selesai" ' + (habit.isDone ? 'checked ' : '') +
       ((!mine || saving) ? 'disabled ' : '') + '><span class="habit-row-copy"><strong>' + escapeHtml(habit.name) +
-      '</strong><small>' + escapeHtml(habit.categoryLabel) + ' · ' + escapeHtml(visibility) + ' · ' +
-      escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small></span></label>' +
+      '</strong><small>' + escapeHtml(habit.categoryLabel) + ' · ' + escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small></span></label>' +
       '<div class="habit-row-tools">' + tools + actions + '</div></article>';
   }
 
