@@ -189,20 +189,8 @@
     }
   }
 
-  // The frontend remains on GitHub Pages so its manifest and service worker
-  // control the installed PWA. GAS runs in a dedicated, hidden RPC iframe.
-  function announceBridgeHello() {
-    if (!backendFrame || !backendFrame.contentWindow) return;
-    try {
-      bridgeHelloCount += 1;
-      backendFrame.contentWindow.postMessage({
-        namespace: NAMESPACE,
-        nonce: bridgeNonce,
-        type: 'HELLO',
-        protocol: 3
-      }, '*');
-    } catch (error) {}
-  }
+  // GAS HTML Service runs inside nested Google sandbox frames.
+  // The inner frame proactively sends READY to this page.
 
   function startBackendBridge() {
     if (backendFrame || !backendUrlIsValid) return;
@@ -217,11 +205,9 @@
 
     backendFrame.addEventListener('load', function () {
       bridgeFrameLoaded = true;
-      setConnection('Jembatan GAS dimuat', 'Menunggu sinyal kesiapan dari Google Apps Script...', '');
-      announceBridgeHello();
-      [250, 750, 1500, 3000, 6000].forEach(function (delay) {
-        window.setTimeout(announceBridgeHello, delay);
-      });
+      if (!bridgeWindow) {
+        setConnection('Jembatan GAS dimuat', 'Menunggu sinyal kesiapan dari Google Apps Script...', '');
+      }
     });
 
     var separator = backendUrl.indexOf('?') === -1 ? '?' : '&';
@@ -276,9 +262,6 @@
         waiter.retryTimers.forEach(clearTimeout);
         readyWaiters = readyWaiters.filter(function (item) { return item !== waiter; });
       }
-      [0, 1000, 2500, 5000, 9000, 13000].forEach(function (delay) {
-        waiter.retryTimers.push(setTimeout(announceBridgeHello, delay));
-      });
       waiter.timer = setTimeout(function () {
         removeWaiter();
         var diagnosis = [
