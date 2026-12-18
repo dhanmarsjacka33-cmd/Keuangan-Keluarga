@@ -21,10 +21,9 @@
     'setHabitCompletion', 'archiveHabit'
   ];
 
-  // HtmlService nests user HTML inside Google's wrapper frames.
-  // Reach the GitHub Pages window above all three GAS frame layers.
-  var frontendWindow = window.parent && window.parent.parent &&
-    window.parent.parent.parent;
+  // HtmlService may add a variable number of wrapper frames.
+  // Use the top-level GitHub Pages window instead of assuming a fixed depth.
+  var frontendWindow = window.top;
   var frontendOrigin = allowedOrigins.length === 1 ? allowedOrigins[0] : '';
 
   function sendToFrontend(message) {
