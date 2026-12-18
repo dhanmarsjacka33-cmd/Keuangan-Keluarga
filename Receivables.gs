@@ -57,34 +57,49 @@ function createCustomer(payload) {
 
 /** Imports customers already present in historical receivables without changing sales or payments. */
 function syncLegacyReceivableCustomers_() {
+  const sheet = getTableSheet_('RECEIVABLES');
+  const width = sheet.getLastColumn();
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2 || width < 1) return;
+
+  const headers = sheet.getRange(1, 1, 1, width).getValues()[0].map(String);
+  const idCol = headers.indexOf('customer_id') + 1;
+  const nameCol = headers.indexOf('customer_name') + 1;
+  const phoneCol = headers.indexOf('whatsapp') + 1;
+  const creatorCol = headers.indexOf('created_by') + 1;
+  if (!idCol || !nameCol || !phoneCol) return;
+
+  const rows = sheet.getRange(2, 1, lastRow - 1, width).getValues();
+  const pending = [];
+  rows.forEach((row, index) => {
+    if (String(row[idCol - 1] || '')) return;
+    const name = normalizeCustomerName_(row[nameCol - 1]);
+    if (name) pending.push({ row: row, sheetRow: index + 2, name: name });
+  });
+  // Most installations have already completed this migration. Avoid reading
+  // the CUSTOMERS sheet at all when no legacy rows need a customer_id.
+  if (!pending.length) return;
+
   const customerRows = getTableObjects_('CUSTOMERS');
   const byPhone = {};
   customerRows.forEach(r => { if (r.whatsapp) byPhone[String(r.whatsapp)] = r; });
-  const sheet = getTableSheet_('RECEIVABLES');
-  const width = sheet.getLastColumn();
-  const headers = sheet.getRange(1, 1, 1, width).getValues()[0].map(String);
-  const idCol = headers.indexOf('customer_id') + 1;
-  if (!idCol || sheet.getLastRow() < 2) return;
-  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, width).getValues();
-  rows.forEach((row, index) => {
-    if (String(row[idCol - 1] || '')) return;
-    const name = normalizeCustomerName_(row[headers.indexOf('customer_name')]);
-    if (!name) return;
+
+  pending.forEach(item => {
     let phone = '';
-    try { phone = normalizeWhatsAppNumber_(row[headers.indexOf('whatsapp')]); } catch (e) {}
+    try { phone = normalizeWhatsAppNumber_(item.row[phoneCol - 1]); } catch (e) {}
     let customer = phone ? byPhone[phone] : null;
     if (!customer) {
       const now = new Date();
       customer = {
-        customer_id: Utilities.getUuid(), customer_name: name, whatsapp: phone,
+        customer_id: Utilities.getUuid(), customer_name: item.name, whatsapp: phone,
         notes: 'Diimpor otomatis dari riwayat piutang lama',
-        is_active: true, created_by: String(row[headers.indexOf('created_by')] || ''),
+        is_active: true, created_by: creatorCol ? String(item.row[creatorCol - 1] || '') : '',
         created_at: now, updated_at: now
       };
       appendObject_('CUSTOMERS', customer);
       if (phone) byPhone[phone] = customer;
     }
-    sheet.getRange(index + 2, idCol).setValue(customer.customer_id);
+    sheet.getRange(item.sheetRow, idCol).setValue(customer.customer_id);
   });
 }
 
