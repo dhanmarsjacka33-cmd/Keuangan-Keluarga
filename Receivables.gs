@@ -198,40 +198,6 @@ function createReceivableSale(payload) {
   }
 }
 
-function getReceivables() {
-  getCurrentUser_();
-  const rows = getTableObjects_('RECEIVABLES');
-  const transactions = getTableObjects_('TRANSACTIONS').filter(r => r.status === 'POSTED' && String(r.receivable_id || ''));
-  const accounts = getTableObjects_('ACCOUNTS').filter(isActiveRow_);
-  const accountNames = {};
-  accounts.forEach(a => accountNames[String(a.account_id)] = String(a.account_name));
-  const paidById = {};
-  transactions.forEach(t => {
-    const id = String(t.receivable_id || '');
-    if (!id) return;
-    const amount = Number(t.amount || 0);
-    if (t.transaction_type === 'INCOME') paidById[id] = (paidById[id] || 0) + amount;
-    else if (t.transaction_type === 'EXPENSE') paidById[id] = (paidById[id] || 0) - amount;
-  });
-  return rows.map(r => {
-    const original = Number(r.original_amount || 0);
-    const paid = Math.max(0, Math.min(original, paidById[String(r.receivable_id)] || 0));
-    const outstanding = Math.max(0, original - paid);
-    return {
-      id: String(r.receivable_id),
-      customerId: String(r.customer_id || ''),
-      date: formatDate_(r.sale_date),
-      customerName: String(r.customer_name || ''),
-      whatsapp: String(r.whatsapp || ''),
-      description: String(r.description || ''),
-      originalAmount: original,
-      paidAmount: paid,
-      outstanding: outstanding,
-      status: outstanding <= 0 ? 'LUNAS' : (paid > 0 ? 'PARTIAL' : 'UNPAID')
-    };
-  }).sort((a, b) => b.date.localeCompare(a.date));
-}
-
 function recordReceivablePayment(payload) {
   const user = getCurrentUser_();
   const d = payload || {};
