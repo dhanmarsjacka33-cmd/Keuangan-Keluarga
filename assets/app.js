@@ -645,30 +645,73 @@
   var habitSaving = new Set();
   var habitOrderSaving = new Set();
   var habitOrderMode = false;
+  var habitWeekStart = '';
   var habitDayNames = { 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab', 7: 'Min' };
 
-  function habitDateLabel(value) {
-    var date = new Date(value + 'T12:00:00');
-    return date.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  function addClientHabitDays(dateValue, offset) {
+    var parts = String(dateValue).split('-').map(Number);
+    var date = new Date(parts[0], parts[1] - 1, parts[2] + offset);
+    return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') +
+      '-' + String(date.getDate()).padStart(2, '0');
+  }
+
+  function clientHabitWeekStart(dateValue) {
+    var parts = String(dateValue).split('-').map(Number);
+    var weekday = new Date(parts[0], parts[1] - 1, parts[2]).getDay() || 7;
+    return addClientHabitDays(dateValue, 1 - weekday);
   }
 
   function habitDaysLabel(days) {
     return (days || []).map(function (day) { return habitDayNames[day]; }).filter(Boolean).join(', ');
   }
 
+  // A habit belongs in the weekly view if it has at least one scheduled weekday.
   function scheduledOnSelectedDate(habit) {
-    var value = byId('habit-date').value || todayString();
-    var parts = value.split('-').map(Number);
-    var day = new Date(parts[0], parts[1] - 1, parts[2]).getDay() || 7;
-    return (habit.frequencyDays || []).includes(day);
+    return Array.isArray(habit.frequencyDays) && habit.frequencyDays.length > 0;
   }
 
-  function updateHabitProgress(prefix, done, total, week) {
-    var percent = total ? Math.round(done / total * 100) : 0;
-    byId(prefix + '-ratio').textContent = done + '/' + total;
-    byId(prefix + '-progress').style.width = percent + '%';
-    byId(prefix + '-week').textContent = (week && week.rate || 0) + '% (' +
-      (week && week.completed || 0) + '/' + (week && week.scheduled || 0) + ')';
+  function habitWeekdayLabel(dateValue) {
+    var parts = String(dateValue).split('-').map(Number);
+    var weekday = new Date(parts[0], parts[1] - 1, parts[2]).getDay() || 7;
+    return habitDayNames[weekday];
+  }
+
+  function habitWeekDateNumber(dateValue) {
+    return String(Number(String(dateValue).slice(8, 10)));
+  }
+
+  function habitWeekRangeLabel(weekDates) {
+    if (!weekDates || weekDates.length !== 7) return 'Memuat minggu...';
+    var startParts = weekDates[0].split('-').map(Number);
+    var endParts = weekDates[6].split('-').map(Number);
+    var startDate = new Date(startParts[0], startParts[1] - 1, startParts[2]);
+    var endDate = new Date(endParts[0], endParts[1] - 1, endParts[2]);
+    var monthStart = startDate.toLocaleDateString('id-ID', { month: 'long' });
+    var monthEnd = endDate.toLocaleDateString('id-ID', { month: 'long' });
+    if (startParts[0] === endParts[0] && startParts[1] === endParts[1]) {
+      return startParts[2] + '–' + endParts[2] + ' ' + monthEnd + ' ' + endParts[0];
+    }
+    if (startParts[0] === endParts[0]) {
+      return startParts[2] + ' ' + monthStart + ' – ' + endParts[2] + ' ' + monthEnd + ' ' + endParts[0];
+    }
+    return startParts[2] + ' ' + monthStart + ' ' + startParts[0] + ' – ' +
+      endParts[2] + ' ' + monthEnd + ' ' + endParts[0];
+  }
+
+  function renderHabitWeekHeader(weekDates) {
+    return '<span class="habit-week-heading-name">Kebiasaan</span>' + weekDates.map(function (dateValue) {
+      var isToday = dateValue === todayString();
+      return '<span class="habit-week-day-heading ' + (isToday ? 'is-today' : '') + '">' +
+        '<b>' + habitWeekdayLabel(dateValue) + '</b><small>' + habitWeekDateNumber(dateValue) + '</small></span>';
+    }).join('');
+  }
+
+  function updateHabitProgress(prefix, stat, description) {
+    var completed = Number(stat && stat.completed || 0);
+    var scheduled = Number(stat && stat.scheduled || 0);
+    var rate = Number(stat && stat.rate || 0);
+    byId(prefix + '-ratio').textContent = completed + '/' + scheduled;
+    byId(prefix + '-week').textContent = description || (rate + '% minggu ini');
   }
 
   function habitOrderControlsHtml(listKey, id, index, total) {
@@ -695,40 +738,80 @@
       '</div></details>';
   }
 
-  function habitCardHtml(habit, mine, index, total) {
-    var listKey = mine ? 'OWN' : 'SHARED';
-    var saving = habitSaving.has('personal:' + habit.id);
-    var status = '<span class="habit-status ' + (habit.isDone ? 'is-done' : '') + '">' +
-      (habit.isDone ? 'Selesai' : 'Belum') + '</span>';
-    var actions = mine ? habitActionsMenuHtml(habit, false) : '';
-    var tools = habitOrderControlsHtml(listKey, habit.id, index, total);
-    return '<article class="habit-row ' + (habit.isDone ? 'is-complete' : '') +
-      '" data-order-row="' + listKey + '" data-order-id="' + escapeHtml(habit.id) + '">' +
-      '<label class="habit-checkline"><input class="habit-checkbox" type="checkbox" data-habit-check="personal" data-id="' + escapeHtml(habit.id) +
-      '" aria-label="Tandai ' + escapeHtml(habit.name) + ' selesai" ' + (habit.isDone ? 'checked ' : '') +
-      ((!mine || saving) ? 'disabled ' : '') + '><span class="habit-row-copy"><strong>' + escapeHtml(habit.name) +
-      '</strong><small>' + escapeHtml(habit.categoryLabel) + ' · ' + escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small></span></label>' +
-      '<div class="habit-row-tools">' + status + tools + actions + '</div></article>';
+  function habitDayCellHtml(habit, dateValue, scope, mine) {
+    if (!(habit.frequencyDays || []).includes(Number(habitWeekdayNumber(dateValue) === 'Min' ? 7 :
+        ({ Sen: 1, Sel: 2, Rab: 3, Kam: 4, Jum: 5, Sab: 6 }[habitWeekdayLabel(dateValue)])))) {
+      return '<span class="habit-week-not-scheduled" aria-label="Tidak dijadwalkan">·</span>';
+    }
+    var completion = habit.completions && habit.completions[dateValue];
+    var done = Boolean(completion);
+    var saving = habitSaving.has('personal:' + habit.id + ':' + dateValue);
+    var disabled = !mine || dateValue > todayString() || saving;
+    return '<label class="habit-week-checkbox ' + (done ? 'is-done' : '') + '" title="' +
+      escapeHtml(habitWeekdayLabel(dateValue) + ' ' + dateValue) + '">' +
+      '<input type="checkbox" data-habit-check="personal" data-id="' + escapeHtml(habit.id) +
+      '" data-date="' + dateValue + '" aria-label="Tandai ' + escapeHtml(habit.name) +
+      ' selesai tanggal ' + dateValue + '" ' + (done ? 'checked ' : '') +
+      (disabled ? 'disabled ' : '') + '><span></span></label>';
   }
 
-  function familyHabitCardHtml(habit, index, total) {
-    var saving = habitSaving.has('family:' + habit.id);
-    var ownCheck = '<label class="family-check-item"><span>' + escapeHtml(habit.myName || 'Saya') +
-      '</span><input type="checkbox" data-habit-check="family" data-id="' + escapeHtml(habit.id) +
-      '" aria-label="Tandai kebiasaan bersama saya selesai" ' + (habit.doneByMe ? 'checked ' : '') +
-      (saving ? 'disabled ' : '') + '></label>';
-    var partnerCheck = habit.partnerExists
-      ? '<label class="family-check-item"><span>' + escapeHtml(habit.partnerName || 'Pasangan') +
-        '</span><input type="checkbox" aria-label="Status kebiasaan pasangan" ' +
-        (habit.doneByPartner ? 'checked ' : '') + 'disabled></label>'
-      : '<small class="family-no-partner">Akun pasangan belum aktif</small>';
-    var actions = habitActionsMenuHtml(habit, true);
-    var orderTools = habitOrderControlsHtml('FAMILY', habit.id, index, total);
-    return '<article class="family-habit-row" data-order-row="FAMILY" data-order-id="' + escapeHtml(habit.id) + '">' +
-      '<div class="family-habit-copy"><strong>' + escapeHtml(habit.name) + '</strong><small>' +
-      escapeHtml(habit.categoryLabel) + ' · ' + escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small></div>' +
-      '<div class="family-habit-right"><div class="family-checks">' + ownCheck + partnerCheck +
-      '</div><div class="family-row-tools">' + orderTools + actions + '</div></div></article>';
+  function familyHabitDayCellHtml(habit, dateValue) {
+    var weekdayName = habitWeekdayLabel(dateValue);
+    var weekdayNumber = weekdayName === 'Min' ? 7 :
+      ({ Sen: 1, Sel: 2, Rab: 3, Kam: 4, Jum: 5, Sab: 6 }[weekdayName]);
+    if (!(habit.frequencyDays || []).includes(weekdayNumber)) {
+      return '<span class="habit-week-not-scheduled" aria-label="Tidak dijadwalkan">·</span>';
+    }
+    var completion = habit.completions && habit.completions[dateValue] || {};
+    var saving = habitSaving.has('family:' + habit.id + ':' + dateValue);
+    var ownDone = Boolean(completion.mine);
+    var partnerDone = Boolean(completion.partner);
+    var ownDisabled = dateValue > todayString() || saving;
+    var ownInitial = String(habit.myName || 'S').trim().charAt(0).toUpperCase() || 'S';
+    var partnerInitial = String(habit.partnerName || 'P').trim().charAt(0).toUpperCase() || 'P';
+    return '<span class="habit-family-day-pair">' +
+      '<label class="habit-family-day-check" title="' + escapeHtml(habit.myName || 'Saya') + '">' +
+      '<input type="checkbox" data-habit-check="family" data-id="' + escapeHtml(habit.id) +
+      '" data-date="' + dateValue + '" aria-label="Tandai pencapaian saya tanggal ' + dateValue +
+      '" ' + (ownDone ? 'checked ' : '') + (ownDisabled ? 'disabled ' : '') +
+      '><span>' + escapeHtml(ownInitial) + '</span></label>' +
+      (habit.partnerExists ? '<label class="habit-family-day-check is-readonly" title="' +
+        escapeHtml(habit.partnerName || 'Pasangan') + '">' +
+        '<input type="checkbox" aria-label="Status pasangan tanggal ' + dateValue + '" ' +
+        (partnerDone ? 'checked ' : '') + 'disabled><span>' + escapeHtml(partnerInitial) + '</span></label>' :
+        '<span class="habit-family-no-partner">—</span>') +
+      '</span>';
+  }
+
+  function habitWeekNameCellHtml(habit, listKey, index, total, allowActions) {
+    var actions = allowActions ? habitActionsMenuHtml(habit, listKey === 'FAMILY') : '';
+    var tools = habitOrderControlsHtml(listKey, habit.id, index, total);
+    var name = '<strong>' + escapeHtml(habit.name) + '</strong>' +
+      '<small>' + escapeHtml(habit.categoryLabel) + ' · ' +
+      escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small>';
+    return '<div class="habit-week-name">' +
+      '<div class="habit-week-name-copy">' + name + '</div>' +
+      '<div class="habit-week-row-tools">' + tools + actions + '</div>' +
+      '</div>';
+  }
+
+  function habitCardHtml(habit, mine, index, total, weekDates) {
+    var listKey = mine ? 'OWN' : 'SHARED';
+    var cells = weekDates.map(function (dateValue) {
+      return '<div class="habit-week-cell">' + habitDayCellHtml(habit, dateValue, 'personal', mine) + '</div>';
+    }).join('');
+    return '<article class="habit-week-row ' + (mine ? '' : 'is-readonly') +
+      '" data-order-row="' + listKey + '" data-order-id="' + escapeHtml(habit.id) + '">' +
+      habitWeekNameCellHtml(habit, listKey, index, total, mine) + cells + '</article>';
+  }
+
+  function familyHabitCardHtml(habit, index, total, weekDates) {
+    var cells = weekDates.map(function (dateValue) {
+      return '<div class="habit-week-cell">' + familyHabitDayCellHtml(habit, dateValue) + '</div>';
+    }).join('');
+    return '<article class="habit-week-row is-family-week-row" data-order-row="FAMILY" data-order-id="' +
+      escapeHtml(habit.id) + '">' +
+      habitWeekNameCellHtml(habit, 'FAMILY', index, total, true) + cells + '</article>';
   }
 
   function adjustHabitStat(stat, delta) {
@@ -737,57 +820,58 @@
     stat.rate = stat.scheduled ? Math.round(stat.completed / stat.scheduled * 100) : 0;
   }
 
-  function updateHabitCompletionSnapshot(snapshot, scope, id, done) {
+  function updateHabitCompletionSnapshot(snapshot, scope, id, dateValue, done) {
     var personal = scope === 'personal';
     var list = personal ? (snapshot.ownHabits || []) : (snapshot.familyHabits || []);
     var habit = list.find(function (item) { return item.id === id; });
     if (!habit) return null;
-    var previous = personal ? Boolean(habit.isDone) : Boolean(habit.doneByMe);
-    if (previous === done) return null;
+    if (!habit.completions) habit.completions = {};
+    var dayCompletion = personal ? Boolean(habit.completions[dateValue]) :
+      Boolean(habit.completions[dateValue] && habit.completions[dateValue].mine);
+    if (dayCompletion === done) return null;
+
     if (personal) {
-      habit.isDone = done;
+      habit.completions[dateValue] = done;
+      if (dateValue === snapshot.date) habit.isDone = done;
       adjustHabitStat(snapshot.week && snapshot.week.own, done ? 1 : -1);
     } else {
-      habit.doneByMe = done;
+      var familyDay = habit.completions[dateValue] || {};
+      familyDay.mine = done;
+      habit.completions[dateValue] = familyDay;
+      if (dateValue === snapshot.date) habit.doneByMe = done;
       adjustHabitStat(snapshot.week && snapshot.week.own, done ? 1 : -1);
       adjustHabitStat(snapshot.week && snapshot.week.family, done ? 1 : -1);
-      if (snapshot.today) {
-        snapshot.today.familyDone = Math.max(0, Math.min(Number(snapshot.today.familyTotal || 0),
-          Number(snapshot.today.familyDone || 0) + (done ? 1 : -1)));
-      }
     }
-    if (snapshot.today) {
-      snapshot.today.ownDone = Math.max(0, Math.min(Number(snapshot.today.ownTotal || 0),
-        Number(snapshot.today.ownDone || 0) + (done ? 1 : -1)));
-    }
-    return { previous: previous };
+    return { previous: dayCompletion };
   }
 
-  function releaseHabitCheckControl(scope, id) {
+  function releaseHabitCheckControl(scope, id, dateValue) {
     document.querySelectorAll('input[data-habit-check="' + scope + '"]').forEach(function (input) {
-      if (input.getAttribute('data-id') === id) input.disabled = false;
+      if (input.getAttribute('data-id') === id && input.getAttribute('data-date') === dateValue) {
+        input.disabled = false;
+      }
     });
   }
 
-  function saveHabitCheck(scope, id, done) {
+  function saveHabitCheck(scope, id, dateValue, done) {
     if (!habitData) return;
     var snapshot = habitData;
-    var savingKey = scope + ':' + id;
+    var savingKey = scope + ':' + id + ':' + dateValue;
     if (habitSaving.has(savingKey)) return;
-    var change = updateHabitCompletionSnapshot(snapshot, scope, id, done);
+    var change = updateHabitCompletionSnapshot(snapshot, scope, id, dateValue, done);
     if (!change) return;
     habitSaving.add(savingKey);
     renderHabitData(snapshot);
-    setMessage('habit-message', 'Menyimpan pencapaian...', false);
-    rpc('setHabitCompletion', { habitId: id, date: snapshot.date, done: done }).then(function () {
+    setMessage('habit-message', 'Menyimpan pencapaian ' + dateValue + '...', false);
+    rpc('setHabitCompletion', { habitId: id, date: dateValue, done: done }).then(function () {
       habitSaving.delete(savingKey);
-      releaseHabitCheckControl(scope, id);
+      releaseHabitCheckControl(scope, id, dateValue);
       if (habitData === snapshot) setMessage('habit-message', '✓ Pencapaian tersimpan.', false);
     }).catch(function (error) {
-      if (habitData === snapshot) updateHabitCompletionSnapshot(snapshot, scope, id, change.previous);
+      if (habitData === snapshot) updateHabitCompletionSnapshot(snapshot, scope, id, dateValue, change.previous);
       habitSaving.delete(savingKey);
       if (habitData === snapshot) renderHabitData(snapshot);
-      releaseHabitCheckControl(scope, id);
+      releaseHabitCheckControl(scope, id, dateValue);
       setMessage('habit-message', error.message || 'Pencapaian belum berhasil disimpan. Status telah dikembalikan.', true);
     });
   }
@@ -809,59 +893,69 @@
 
   function renderHabitData(result) {
     habitData = result;
-    if (byId('habit-date').value !== result.date) byId('habit-date').value = result.date;
-    byId('habit-own-name').textContent = result.profile.displayName || 'Kebiasaan saya';
-    byId('habit-partner-name').textContent = 'Kebiasaan ' + (result.partnerName || 'pasangan');
-    byId('habit-shared-heading').textContent = 'Kebiasaan ' + (result.partnerName || 'pasangan');
+    habitWeekStart = result.weekStart || clientHabitWeekStart(result.date || todayString());
+    var weekDates = Array.isArray(result.weekDates) && result.weekDates.length === 7
+      ? result.weekDates : Array.from({ length: 7 }, function (_, index) {
+          return addClientHabitDays(habitWeekStart, index);
+        });
+    byId('habit-week-label').textContent = habitWeekRangeLabel(weekDates);
+    var currentWeekStart = clientHabitWeekStart(todayString());
+    byId('habit-week-next').disabled = habitWeekStart >= currentWeekStart;
+    byId('habit-own-name').textContent = 'Saya · ' + (result.profile.displayName || 'Akun Anda');
+    byId('habit-partner-name').textContent = result.partnerName || 'Pasangan';
 
-    var ownToday = (result.ownHabits || []).filter(scheduledOnSelectedDate);
-    var partnerToday = (result.sharedHabits || []).filter(scheduledOnSelectedDate);
-    var familyToday = (result.familyHabits || []).filter(scheduledOnSelectedDate);
-    var ownFamilyDone = familyToday.filter(function (h) { return h.doneByMe; }).length;
-    var partnerFamilyDone = familyToday.filter(function (h) { return h.doneByPartner; }).length;
-    var familyTodayTotal = familyToday.length;
-    updateHabitProgress('habit-own',
-      ownToday.filter(function (h) { return h.isDone; }).length + ownFamilyDone,
-      ownToday.length + familyTodayTotal, result.week && result.week.own);
-    updateHabitProgress('habit-partner',
-      partnerToday.filter(function (h) { return h.isDone; }).length + partnerFamilyDone,
-      partnerToday.length + (result.partnerName ? familyTodayTotal : 0), result.week && result.week.partner);
-    updateHabitProgress('habit-family', result.today && result.today.familyDone || 0,
-      result.today && result.today.familyTotal || 0, result.week && result.week.family);
+    updateHabitProgress('habit-own', result.week && result.week.own,
+      (result.week && result.week.own && result.week.own.rate || 0) + '% kebiasaan pribadi + bersama');
+    updateHabitProgress('habit-partner', result.week && result.week.partner,
+      (result.week && result.week.partner && result.week.partner.rate || 0) + '% dari target yang dibagikan');
+    updateHabitProgress('habit-family', result.week && result.week.family,
+      (result.week && result.week.family && result.week.family.rate || 0) + '% dari centang berdua');
 
-    var ownScheduled = (result.ownHabits || []).filter(scheduledOnSelectedDate);
-    var partnerScheduled = (result.sharedHabits || []).filter(scheduledOnSelectedDate);
-    byId('habit-own-list').innerHTML = ownScheduled.map(function (h, index) {
-      return habitCardHtml(h, true, index, ownScheduled.length);
-    }).join('') || '<p class="empty-state">Tidak ada kebiasaan pribadi yang dijadwalkan pada tanggal ini. Target bersama tetap masuk ke progres pribadi Anda.</p>';
-    byId('habit-shared-list').innerHTML = partnerScheduled.map(function (h, index) {
-      return habitCardHtml(h, false, index, partnerScheduled.length);
-    }).join('') || '<p class="empty-state">Tidak ada kebiasaan pasangan yang dibagikan untuk tanggal ini.</p>';
-    var familyScheduled = (result.familyHabits || []).filter(scheduledOnSelectedDate);
-    byId('habit-family-list').innerHTML = familyScheduled.map(function (h, index) { return familyHabitCardHtml(h, index, familyScheduled.length); }).join('') ||
-      '<p class="empty-state">Belum ada target keluarga bersama. Tambahkan satu melalui formulir dan pilih “Kebiasaan bersama”.</p>';
+    var headerHtml = renderHabitWeekHeader(weekDates);
+    byId('habit-own-head').innerHTML = headerHtml;
+    byId('habit-shared-head').innerHTML = headerHtml;
+    byId('habit-family-head').innerHTML = headerHtml;
 
-    setMessage('habit-message', 'Menampilkan aktivitas ' + habitDateLabel(result.date) + '.', false);
+    var ownHabits = result.ownHabits || [];
+    var sharedHabits = result.sharedHabits || [];
+    var familyHabits = result.familyHabits || [];
+    byId('habit-own-list').innerHTML = ownHabits.map(function (habit, index) {
+      return habitCardHtml(habit, true, index, ownHabits.length, weekDates);
+    }).join('') || '<p class="empty-state">Belum ada target pribadi. Tekan “Tambah kebiasaan” untuk membuat target pertama.</p>';
+    byId('habit-shared-list').innerHTML = sharedHabits.map(function (habit, index) {
+      return habitCardHtml(habit, false, index, sharedHabits.length, weekDates);
+    }).join('') || '<p class="empty-state">Pasangan belum membagikan kebiasaan untuk dipantau.</p>';
+    byId('habit-family-list').innerHTML = familyHabits.map(function (habit, index) {
+      return familyHabitCardHtml(habit, index, familyHabits.length, weekDates);
+    }).join('') || '<p class="empty-state">Belum ada target bersama. Tambahkan kebiasaan dan pilih jenis “Bersama”.</p>';
+
+    byId('habit-partner-panel').hidden = !sharedHabits.length;
+    setMessage('habit-message', 'Tandai pencapaian langsung pada kolom hari yang sesuai. Hari mendatang belum bisa dicentang.', false);
   }
 
   function loadHabitData(options) {
     if (!data) return Promise.resolve();
     var silent = Boolean(options && options.silent);
-    var requestedDate = byId('habit-date').value || todayString();
-    if (habitRequest && habitRequestDate === requestedDate) return habitRequest;
+    var requestedWeekStart = habitWeekStart || clientHabitWeekStart(todayString());
+    if (habitRequest && habitRequestDate === requestedWeekStart) return habitRequest;
 
     var requestVersion = ++habitRequestVersion;
-    habitRequestDate = requestedDate;
+    habitRequestDate = requestedWeekStart;
     if (!silent) setMessage('habit-message',
-      habitData ? 'Memperbarui kebiasaan keluarga...' : 'Memuat kebiasaan keluarga...', false);
+      habitData ? 'Memperbarui checklist mingguan...' : 'Memuat checklist mingguan...', false);
 
-    habitRequest = rpc('getHabitData', { date: requestedDate }).then(function (result) {
+    var anchorDate = todayString();
+    var weekEnd = addClientHabitDays(requestedWeekStart, 6);
+    if (anchorDate < requestedWeekStart || anchorDate > weekEnd) anchorDate = requestedWeekStart;
+
+    habitRequest = rpc('getHabitData', { date: anchorDate, weekStart: requestedWeekStart }).then(function (result) {
       if (requestVersion === habitRequestVersion) renderHabitData(result);
     }).catch(function (error) {
       if (requestVersion !== habitRequestVersion || silent) return;
       setMessage('habit-message', error.message || 'Data Habit belum berhasil dimuat.', true);
-      byId('habit-own-list').innerHTML = '<p class="empty-state">Habit belum dapat dimuat. Periksa pendaftaran akun keluarga dan deployment backend.</p>';
-      byId('habit-shared-list').innerHTML = '<p class="empty-state">Data pasangan belum dapat dimuat.</p>';
+      byId('habit-own-list').innerHTML = '<p class="empty-state">Checklist mingguan belum dapat dimuat. Periksa koneksi lalu tekan Perbarui.</p>';
+      byId('habit-shared-list').innerHTML = '<p class="empty-state">Data kebiasaan pasangan belum dapat dimuat.</p>';
+      byId('habit-family-list').innerHTML = '<p class="empty-state">Data kebiasaan bersama belum dapat dimuat.</p>';
     }).finally(function () {
       if (requestVersion === habitRequestVersion) {
         habitRequest = null;
@@ -1077,14 +1171,28 @@
     });
   });
 
-  byId('habit-date').max = todayString();
-  byId('habit-date').value = todayString();
+  habitWeekStart = clientHabitWeekStart(todayString());
   document.querySelectorAll('input[name="habit-scope"]').forEach(function (input) {
     input.addEventListener('change', updateHabitScopeFields);
   });
   updateHabitScopeFields();
-  byId('habit-date').addEventListener('change', loadHabitData);
-  byId('habit-refresh').addEventListener('click', loadHabitData);
+  byId('habit-week-prev').addEventListener('click', function () {
+    habitWeekStart = addClientHabitDays(habitWeekStart, -7);
+    loadHabitData();
+  });
+  byId('habit-week-next').addEventListener('click', function () {
+    var nextStart = addClientHabitDays(habitWeekStart, 7);
+    if (nextStart > clientHabitWeekStart(todayString())) return;
+    habitWeekStart = nextStart;
+    loadHabitData();
+  });
+  byId('habit-week-today').addEventListener('click', function () {
+    habitWeekStart = clientHabitWeekStart(todayString());
+    loadHabitData();
+  });
+  byId('habit-refresh').addEventListener('click', function () {
+    loadHabitData({ silent: false });
+  });
   byId('habit-order-toggle').addEventListener('click', function () {
     habitOrderMode = !habitOrderMode;
     byId('habit-view').classList.toggle('is-order-mode', habitOrderMode);
@@ -1142,7 +1250,7 @@
   byId('habit-own-list').addEventListener('change', function (event) {
     var checkbox = event.target.closest('input[data-habit-check="personal"]');
     if (!checkbox) return;
-    saveHabitCheck('personal', checkbox.getAttribute('data-id'), checkbox.checked);
+    saveHabitCheck('personal', checkbox.getAttribute('data-id'), checkbox.getAttribute('data-date'), checkbox.checked);
   });
 
   byId('habit-own-list').addEventListener('click', function (event) {
@@ -1473,7 +1581,7 @@
   byId('habit-family-list').addEventListener('change', function (event) {
     var checkbox = event.target.closest('input[data-habit-check="family"]');
     if (!checkbox) return;
-    saveHabitCheck('family', checkbox.getAttribute('data-id'), checkbox.checked);
+    saveHabitCheck('family', checkbox.getAttribute('data-id'), checkbox.getAttribute('data-date'), checkbox.checked);
   });
 
   byId('habit-family-list').addEventListener('click', function (event) {
