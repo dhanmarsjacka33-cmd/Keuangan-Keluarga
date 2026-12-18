@@ -20,7 +20,8 @@ function getBootstrapData() {
     categories:categories.map(c=>({id:c.category_id,type:c.category_type,name:c.category_name})),
     savingGoals:goals.map(g=>({id:g.goal_id,name:g.goal_name,targetAmount:Number(g.target_amount||0),targetDate:formatDate_(g.target_date),accountId:g.account_id,balance:dashboard.accountBalances[g.account_id]||0})),
     recentTransactions:recent,
-    receivables:getReceivables()
+    receivables:getReceivables(),
+    customers:getCustomers()
   };
 }
 
