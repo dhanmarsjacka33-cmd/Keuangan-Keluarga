@@ -14,6 +14,11 @@
   var AUTH_SESSION_KEY = 'kk_app_session_v2';
   var authToken = readAuthToken();
   var pendingLoginEmail = '';
+  var historyLoaded = false;
+  var receivablesLoaded = false;
+  var historyRequest = null;
+  var receivablesRequest = null;
+  var supplementalObserver = null;
 
   function byId(id) { return document.getElementById(id); }
 
@@ -352,33 +357,70 @@
 
   function loadTransactionHistory() {
     if (!data) return Promise.resolve();
+    if (historyRequest) return historyRequest;
     setMessage('history-message', 'Memuat riwayat...', false);
-    return rpc('getTransactionHistory', getHistoryFilters()).then(function (result) {
+    historyRequest = rpc('getTransactionHistory', getHistoryFilters()).then(function (result) {
       historyAttempt = result;
+      historyLoaded = true;
       renderHistory(result);
       setMessage('history-message', '', false);
     }).catch(function (error) {
+      historyLoaded = false;
       setMessage('history-message', error.message || 'Riwayat belum berhasil dimuat.', true);
-      byId('history-list').innerHTML = '<p class="empty-state">Riwayat belum dapat dimuat. Coba tekan Perbarui.</p>';
+      byId('history-list').innerHTML = '<p class="empty-state">Riwayat belum dapat dimuat. Tekan Perbarui untuk mencoba lagi.</p>';
+    }).finally(function () {
+      historyRequest = null;
     });
+    return historyRequest;
   }
 
   function loadReceivableData() {
-    return rpc('getReceivableBootstrapData').then(function (result) {
+    if (!data) return Promise.resolve();
+    if (receivablesRequest) return receivablesRequest;
+    receivablesRequest = rpc('getReceivableBootstrapData').then(function (result) {
       if (!data) return;
       data.receivables = Array.isArray(result && result.receivables) ? result.receivables : [];
       data.customers = Array.isArray(result && result.customers) ? result.customers : [];
+      receivablesLoaded = true;
       renderReceivables(data.receivables);
       renderCustomers(data.customers);
       setMessage('receivable-message', '', false);
     }).catch(function (error) {
+      receivablesLoaded = false;
       setMessage('receivable-message',
-        error.message || 'Data piutang belum berhasil dimuat. Tekan Perbarui.', true);
+        error.message || 'Data piutang belum berhasil dimuat. Tekan Perbarui untuk mencoba lagi.', true);
       byId('receivable-list').innerHTML =
         '<p class="empty-state">Data piutang belum berhasil dimuat.</p>';
       byId('customer-list').innerHTML =
         '<p class="empty-state">Database pelanggan belum berhasil dimuat.</p>';
+    }).finally(function () {
+      receivablesRequest = null;
     });
+    return receivablesRequest;
+  }
+
+  function setupDeferredDataLoading() {
+    if (supplementalObserver) return;
+    var historyPanel = byId('history-panel');
+    var receivablesPanel = byId('receivables-panel');
+    if (!historyPanel || !receivablesPanel) return;
+
+    if (!('IntersectionObserver' in window)) {
+      loadTransactionHistory();
+      loadReceivableData();
+      return;
+    }
+
+    supplementalObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        if (entry.target.id === 'history-panel') loadTransactionHistory();
+        if (entry.target.id === 'receivables-panel') loadReceivableData();
+      });
+    }, { rootMargin: '260px 0px' });
+
+    supplementalObserver.observe(historyPanel);
+    supplementalObserver.observe(receivablesPanel);
   }
 
   function selectDifferentDestination() {
@@ -500,10 +542,11 @@
     }
     return rpc('getBootstrapData').then(function (result) {
       render(result);
-      // Keep the first screen light. History, piutang and customer details
-      // load in parallel after the financial dashboard is already visible.
-      loadTransactionHistory();
-      loadReceivableData();
+      // Fetch heavier supporting sections only when they approach the viewport.
+      // Already-opened sections are refreshed after ledger changes.
+      setupDeferredDataLoading();
+      if (historyLoaded) loadTransactionHistory();
+      if (receivablesLoaded) loadReceivableData();
       return result;
     }).catch(function (error) {
       var reason = String(error && error.message || 'Kesalahan koneksi yang tidak diketahui.');
@@ -1207,7 +1250,7 @@
     rpc('createCustomer', payload).then(function () {
       byId('customer-form').reset();
       setMessage('customer-message', '✓ Pelanggan tersimpan di database.', false);
-      return loadDashboard({ silent: true });
+      return loadReceivableData();
     }).catch(function (error) {
       setMessage('customer-message', error.message || 'Pelanggan belum berhasil disimpan.', true);
     }).finally(function () {
@@ -1242,7 +1285,7 @@
       byId('receivable-form').reset();
       byId('receivable-date').value = todayString();
       setMessage('receivable-message', '✓ Piutang tersimpan. Belum ada pemasukan atau perubahan saldo kas.', false);
-      return loadDashboard({ silent: true }).catch(function () {
+      return loadReceivableData().catch(function () {
         setMessage('receivable-message', '✓ Piutang tersimpan. Data belum termuat ulang; tekan Perbarui.', false);
       });
     }).catch(function (error) {
