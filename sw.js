@@ -5,8 +5,8 @@ const APP_SHELL = [
   './',
   './index.html',
   './assets/config.js',
-  './assets/styles.css?v=20261218-receivables2',
-  './assets/app.js?v=20261218-receivables2',
+  './assets/styles.css?v=20261218-customers2',
+  './assets/app.js?v=20261218-customers2',
   './manifest.webmanifest',
   './assets/icon-192.png',
   './assets/icon-512.png'
