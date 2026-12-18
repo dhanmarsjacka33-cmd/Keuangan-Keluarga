@@ -590,3 +590,128 @@ html.kk-session-pending #app-shell { display: block !important; }
     border-color: #c8ddce; background: #f3f8f4;
   }
 }
+
+
+/* Final design-system pass: one visual rhythm across finance and habits */
+:root {
+  --ink: #183a32;
+  --muted: #718078;
+  --green: #216b54;
+  --green-dark: #174f3e;
+  --deep: #143c33;
+  --mint: #eaf4ed;
+  --line: #e2eae4;
+  --paper: #f4f7f4;
+  --white: #ffffff;
+  --red: #b65b50;
+  --shadow: 0 8px 24px rgba(19, 55, 44, .055);
+}
+body { background: #f4f7f4; color: var(--ink); }
+.app-shell { max-width: 1240px; padding-top: 20px; }
+.topbar { gap: 12px; }
+.brand-copy { min-width: 0; }
+.brand-copy h1 { letter-spacing: -.045em; }
+.brand-copy .muted { max-width: 52ch; }
+.connection-banner {
+  border-color: #e3eae5;
+  background: rgba(255,255,255,.9);
+  box-shadow: 0 2px 9px rgba(19,55,44,.025);
+}
+.view-nav {
+  position: sticky; top: 0; z-index: 5;
+  padding: 4px; border-color: #e1e9e3;
+  background: rgba(248,251,248,.94);
+  box-shadow: 0 3px 12px rgba(19,55,44,.035);
+  backdrop-filter: blur(12px);
+}
+.view-nav-button { min-height: 44px; border-radius: 10px; }
+.view-nav-button.is-active {
+  border-color: #d8e7dd;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(19,55,44,.06);
+}
+.panel, .quick-panel, .history-panel, .receivables-panel, .goals-panel,
+.habit-panel, .habit-family-panel {
+  border-color: var(--line);
+  border-radius: 17px;
+  box-shadow: 0 5px 18px rgba(19,55,44,.035);
+}
+.quick-panel { padding: 20px; }
+.quick-heading { margin-bottom: 15px; }
+.quick-heading h2 { letter-spacing: -.045em; }
+.dashboard-column { gap: 12px; }
+.wealth-card {
+  border-radius: 17px;
+  background: linear-gradient(120deg, #163e34 0%, #1c5a46 100%);
+  box-shadow: 0 9px 24px rgba(21,61,53,.12);
+}
+.metric-card { min-height: 74px; border-radius: 14px; }
+.account-card, .goal-item, .receivable-card, .history-entry {
+  border-color: #e5ece7; border-radius: 12px;
+}
+.content-section .section-heading,
+.panel .section-heading { margin-bottom: 11px; }
+.section-hint { max-width: 65ch; line-height: 1.5; }
+input, select {
+  border-color: #dce6df;
+  border-radius: 10px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+input:focus, select:focus {
+  border-color: #72a78a;
+  box-shadow: 0 0 0 3px rgba(33,107,84,.10);
+}
+.button { min-height: 46px; border-radius: 11px; }
+.button-primary { background: #216b54; }
+.button-secondary { background: #eaf4ed; }
+.button-quiet { border-color: #e2eae4; }
+.amount-field { border-radius: 13px; }
+.amount-presets button { min-height: 36px; border-radius: 9px; }
+.history-filters { border-color: #e5ece7; background: #f9fbf9; }
+.history-pagination { padding-top: 3px; }
+.receivable-create, .customer-database {
+  border-color: #e3ebe5; border-radius: 12px; background: #fafcfa;
+}
+.habit-summary-card { border-color: #e5ece7; }
+.habit-hero {
+  border-radius: 17px;
+  background: linear-gradient(115deg, #173e34 0%, #23634e 100%);
+}
+.habit-panel .section-heading h2,
+.habit-family-panel .section-heading h2 { letter-spacing: -.035em; }
+.habit-row, .family-habit-row { transition: background .12s ease; }
+.habit-row-copy strong, .family-habit-copy strong { font-size: .81rem; }
+.habit-checkbox, .family-check-item input {
+  min-width: 22px; min-height: 22px;
+}
+.habit-toggle, .habit-mini-action, .habit-order-moves button {
+  border-radius: 8px;
+}
+footer { padding-bottom: 7px; }
+@media (min-width: 821px) {
+  .main-layout { grid-template-columns: minmax(300px, 365px) minmax(0, 1fr); gap: 20px; }
+  .quick-panel { top: 12px; }
+}
+@media (max-width: 820px) {
+  .app-shell { padding-top: 13px; }
+  .view-nav { top: 0; }
+}
+@media (max-width: 560px) {
+  .topbar { align-items: flex-start; }
+  .brand { gap: 9px; }
+  .topbar-actions { padding-top: 1px; }
+  .app-shell { width: min(100% - 18px, 620px); }
+  .connection-banner { border-radius: 11px; }
+  .view-nav { margin-bottom: 11px; }
+  .quick-panel, .history-panel, .receivables-panel, .goals-panel,
+  .habit-panel, .habit-family-panel { border-radius: 14px; }
+  .type-button { min-height: 62px; }
+  .button { min-height: 45px; }
+  .metric-card { min-height: 69px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel, .quick-panel, .history-panel, .receivables-panel, .goals-panel,
+  .habit-panel, .habit-family-panel, .habit-row, .family-habit-row {
+    transition: none !important;
+  }
+}
