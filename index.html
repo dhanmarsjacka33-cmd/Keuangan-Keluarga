@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261218-redesign1">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261218-ux2">
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -193,8 +193,11 @@
             <div><p class="eyebrow">MODAL DAGANG</p><h2 id="receivables-title">Piutang penjualan</h2>
               <p class="section-hint">Penjualan belum lunas dicatat sebagai piutang, bukan pemasukan. Pemasukan baru muncul saat pembayaran diterima.</p></div>
           </div>
-          <details class="receivable-create" open>
-            <summary>＋ Catat penjualan belum lunas</summary>
+          <div class="receivable-summary receivable-total-summary">
+            <span>Sisa piutang berjalan</span><strong id="receivable-total">Rp0</strong>
+          </div>
+          <details class="receivable-create">
+            <summary>＋ Tambah piutang</summary>
             <form id="receivable-form" class="receivable-form">
               <label for="receivable-customer-select">Pilih pelanggan tersimpan
                 <select id="receivable-customer-select"><option value="">Pilih pelanggan atau isi data baru</option></select>
@@ -220,9 +223,6 @@
               <p id="receivable-message" class="form-message" role="status" aria-live="polite"></p>
             </form>
           </details>
-          <div class="receivable-summary">
-            <span>Total sisa piutang</span><strong id="receivable-total">Rp0</strong>
-          </div>
           <div id="receivable-list" class="receivable-list"><p class="empty-state">Data piutang dimuat saat bagian ini dibuka.</p></div>
           <details class="customer-database">
             <summary>＋ Database pelanggan</summary>
@@ -244,52 +244,56 @@
           </details>
         </section>
 
-        <section id="history-panel" class="panel history-panel">
+        <section id="history-panel" class="panel history-panel" aria-labelledby="history-title">
           <div class="section-heading history-heading">
-            <div><p class="eyebrow">DATABASE TRANSAKSI</p><h2>Riwayat lengkap</h2><p class="section-hint">Cari, periksa, koreksi, atau batalkan transaksi.</p></div>
+            <div><p class="eyebrow">AKTIVITAS TERBARU</p><h2 id="history-title">Transaksi terakhir</h2><p class="section-hint">Lima transaksi terbaru keluarga.</p></div>
             <span id="history-count" class="history-count">Memuat...</span>
           </div>
-
-          <form id="history-filter" class="history-filters">
-            <label class="search-field" for="history-search">Cari transaksi
-              <input id="history-search" type="search" placeholder="Keterangan, akun, kategori, pencatat...">
-            </label>
-            <div class="filters-grid">
-              <label for="history-type">Jenis
-                <select id="history-type">
-                  <option value="">Semua jenis</option>
-                  <option value="INCOME">Pemasukan</option>
-                  <option value="EXPENSE">Pengeluaran</option>
-                  <option value="TRANSFER">Transfer</option>
-                  <option value="OPENING_BALANCE">Saldo awal</option>
-                </select>
-              </label>
-              <label for="history-account">Akun
-                <select id="history-account"><option value="">Semua akun</option></select>
-              </label>
-              <label for="history-category">Kategori
-                <select id="history-category"><option value="">Semua kategori</option></select>
-              </label>
-              <label for="history-from">Dari tanggal
-                <input id="history-from" type="date">
-              </label>
-              <label for="history-to">Sampai tanggal
-                <input id="history-to" type="date">
-              </label>
+          <div id="history-preview-list" class="history-preview-list"><p class="empty-state">Transaksi terbaru dimuat saat bagian ini dibuka.</p></div>
+          <details class="history-full-details">
+            <summary>Lihat semua riwayat dan filter</summary>
+            <div class="history-full-content">
+              <form id="history-filter" class="history-filters">
+                <label class="search-field" for="history-search">Cari transaksi
+                  <input id="history-search" type="search" placeholder="Keterangan, akun, kategori, pencatat...">
+                </label>
+                <div class="filters-grid">
+                  <label for="history-type">Jenis
+                    <select id="history-type">
+                      <option value="">Semua jenis</option>
+                      <option value="INCOME">Pemasukan</option>
+                      <option value="EXPENSE">Pengeluaran</option>
+                      <option value="TRANSFER">Transfer</option>
+                      <option value="OPENING_BALANCE">Saldo awal</option>
+                    </select>
+                  </label>
+                  <label for="history-account">Akun
+                    <select id="history-account"><option value="">Semua akun</option></select>
+                  </label>
+                  <label for="history-category">Kategori
+                    <select id="history-category"><option value="">Semua kategori</option></select>
+                  </label>
+                  <label for="history-from">Dari tanggal
+                    <input id="history-from" type="date">
+                  </label>
+                  <label for="history-to">Sampai tanggal
+                    <input id="history-to" type="date">
+                  </label>
+                </div>
+                <div class="filter-actions">
+                  <button id="history-apply" class="button button-secondary" type="submit">Terapkan filter</button>
+                  <button id="history-reset" class="text-button" type="button">Reset</button>
+                </div>
+              </form>
+              <p id="history-message" class="form-message" role="status"></p>
+              <div id="history-list" class="history-list"><p class="empty-state">Riwayat dimuat saat bagian ini dibuka.</p></div>
+              <div class="history-pagination">
+                <button id="history-prev" class="button button-quiet" type="button" disabled>← Sebelumnya</button>
+                <span id="history-page-info">Halaman 1</span>
+                <button id="history-next" class="button button-quiet" type="button" disabled>Berikutnya →</button>
+              </div>
             </div>
-            <div class="filter-actions">
-              <button id="history-apply" class="button button-secondary" type="submit">Terapkan filter</button>
-              <button id="history-reset" class="text-button" type="button">Reset</button>
-            </div>
-          </form>
-
-          <p id="history-message" class="form-message" role="status"></p>
-          <div id="history-list" class="history-list"><p class="empty-state">Riwayat dimuat saat bagian ini dibuka.</p></div>
-          <div class="history-pagination">
-            <button id="history-prev" class="button button-quiet" type="button" disabled>← Sebelumnya</button>
-            <span id="history-page-info">Halaman 1</span>
-            <button id="history-next" class="button button-quiet" type="button" disabled>Berikutnya →</button>
-          </div>
+          </details>
         </section>
 
         <section class="panel goals-panel">
@@ -330,7 +334,10 @@
           <label for="habit-date">Tanggal aktivitas
             <input id="habit-date" type="date">
           </label>
-          <button id="habit-refresh" class="button button-secondary" type="button">Perbarui</button>
+          <div class="habit-toolbar-actions">
+            <button id="habit-refresh" class="button button-secondary" type="button">Perbarui</button>
+            <button id="habit-order-toggle" class="button button-secondary" type="button" aria-pressed="false">Atur urutan</button>
+          </div>
         </div>
       </section>
 
@@ -362,7 +369,7 @@
           <div class="section-heading">
             <div><p class="eyebrow">TARGET PRIBADI</p><h2>Kebiasaan saya</h2><p class="section-hint">Hanya Anda yang dapat menandai dan mengubah kebiasaan sendiri.</p></div>
           </div>
-          <p class="habit-order-hint">Susun dengan ikon ≡ atau gunakan tombol ↑ ↓.</p>
+          <p class="habit-order-hint">Geser handle atau gunakan tombol naik/turun untuk mengubah urutan.</p>
           <div id="habit-own-list" class="habit-list"><p class="empty-state">Memuat kebiasaan...</p></div>
 
           <details id="habit-create" class="habit-create">
@@ -450,6 +457,6 @@
   </div>
 
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261218-redesign1"></script>
+  <script src="./assets/app.js?v=20261218-ux2"></script>
 </body>
 </html>
