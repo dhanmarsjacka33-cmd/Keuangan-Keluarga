@@ -36,8 +36,8 @@ function doGet(e) {
 
 /**
  * Cross-origin JSON API used by the GitHub Pages PWA.
-  * The request uses text/plain so browsers can send a simple CORS POST
-  * without an OPTIONS preflight. Authentication remains inside rpc().
+ * The request uses text/plain so browsers can send a simple CORS POST
+ * without an OPTIONS preflight. Authentication remains inside rpc().
   */
 function doPost(e) {
   try {
