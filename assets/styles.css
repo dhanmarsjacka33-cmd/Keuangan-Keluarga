@@ -1240,3 +1240,33 @@ footer { color: #718278; }
   .habit-ratio { font-size: 1.15rem; }
   .history-preview-list .history-entry-top { align-items: flex-start; }
 }
+
+
+/* Final touch-target sizing and expanded-history details */
+.amount-presets button { min-height: 42px; }
+.view-nav-button { min-height: 44px; }
+.habit-toolbar-actions .button { min-height: 46px; }
+.habit-actions-menu > summary {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.habit-view.is-order-mode .habit-reorder-handle,
+.habit-view.is-order-mode .habit-order-moves button {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+}
+.history-full-count {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: .72rem;
+}
+@media (max-width: 560px) {
+  .habit-actions-menu > summary {
+    width: 42px;
+    min-width: 42px;
+    min-height: 42px;
+  }
+  .habit-toolbar-actions .button { min-height: 46px; }
+}
