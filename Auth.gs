@@ -35,247 +35,155 @@ function doGet(e) {
 }
 
 /**
- * One-time owner authorization. Run this function manually from the Apps Script
- * editor as the admin after adding the MailApp scope to appsscript.json.
+ * Run once from the Apps Script editor as the administrator:
+ * initializeFamilyPasswords('123456')
+ * Only salted password hashes are stored; plaintext is never persisted.
  */
-function authorizeEmailLogin() {
+function initializeFamilyPasswords(initialPassword) {
   requireAdminEditorAccess_();
-  const remaining = MailApp.getRemainingDailyQuota();
+  const password = String(initialPassword || '');
+  if (password.length < 6 || password.length > 128) {
+    throw new Error('Kata sandi awal harus terdiri dari 6 sampai 128 karakter.');
+  }
+  const sheet = getTableSheet_('USERS');
+  const width = sheet.getLastColumn();
+  const headers = sheet.getRange(1, 1, 1, width).getValues()[0].map(String);
+  const emailCol = headers.indexOf('email') + 1;
+  const activeCol = headers.indexOf('is_active') + 1;
+  const saltCol = headers.indexOf('password_salt') + 1;
+  const hashCol = headers.indexOf('password_hash') + 1;
+  const changeCol = headers.indexOf('must_change_password') + 1;
+  if (![emailCol, activeCol, saltCol, hashCol, changeCol].every(Boolean)) {
+    throw new Error('Kolom password belum tersedia. Simpan Database.gs terbaru lalu coba lagi.');
+  }
+  let initialized = 0;
+  let alreadyConfigured = 0;
+  if (sheet.getLastRow() > 1) {
+    const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, width).getValues();
+    rows.forEach((row, index) => {
+      if (!row[emailCol - 1] || !isActiveRow_({is_active: row[activeCol - 1]})) return;
+      if (String(row[hashCol - 1] || '')) {
+        alreadyConfigured++;
+        return;
+      }
+      const salt = Utilities.getUuid().replace(/-/g, '');
+      sheet.getRange(index + 2, saltCol).setValue(salt);
+      sheet.getRange(index + 2, hashCol).setValue(hashAuthValue_(salt, password));
+      sheet.getRange(index + 2, changeCol).setValue(true);
+      initialized++;
+    });
+  }
   return {
     ok: true,
-    message: 'Layanan kode email sudah diotorisasi. Sisa kuota email hari ini: ' + remaining
+    initialized: initialized,
+    alreadyConfigured: alreadyConfigured,
+    message: initialized + ' akun disiapkan. Setiap pengguna wajib mengganti kata sandi awal saat masuk pertama kali.'
   };
 }
 
-/**
- * Only these two unauthenticated methods are available:
- * requestLoginCode and verifyLoginCode.
- * Every other route requires a valid, unexpired app session token.
- */
+/** Public login endpoint; all other RPC calls require an app session token. */
 function rpc(method, payload) {
   const action = String(method || '');
   const input = payload && typeof payload === 'object' ? payload : {};
-
-  if (action === 'requestLoginCode') return requestEmailLoginCode_(input);
-  if (action === 'verifyLoginCode') return verifyEmailLoginCode_(input);
+  if (action === 'loginWithPassword') return loginWithPassword_(input);
 
   const user = authenticateAppSession_(input.authToken);
-
   if (action === 'logout') {
     revokeAppSession_(input.authToken);
     return { ok: true, message: 'Sesi berhasil diakhiri.' };
   }
+  if (action === 'changePassword') return changeAppPassword_(user, input.newPassword);
 
   const safePayload = Object.assign({}, input);
   delete safePayload.authToken;
-
   KK_REQUEST_USER = user;
   try {
     switch (action) {
-      case 'getBootstrapData':
-        return getBootstrapData();
-      case 'createTransaction':
-        return createTransaction(safePayload);
-      case 'createSavingGoal':
-        return createSavingGoal(safePayload);
-      case 'getTransactionHistory':
-        return getTransactionHistory(safePayload);
-      case 'cancelTransaction':
-        return cancelTransaction(safePayload);
-      case 'correctTransaction':
-        return correctTransaction(safePayload);
-      case 'getHabitData':
-        return getHabitData(safePayload);
-      case 'saveHabitOrder':
-        return saveHabitOrder(safePayload);
-      case 'saveHabit':
-        return saveHabit(safePayload);
-      case 'setHabitCompletion':
-        return setHabitCompletion(safePayload);
-      case 'archiveHabit':
-        return archiveHabit(safePayload);
-      default:
-        throw new Error('Aksi backend tidak tersedia.');
+      case 'getBootstrapData': return getBootstrapData();
+      case 'createTransaction': return createTransaction(safePayload);
+      case 'createSavingGoal': return createSavingGoal(safePayload);
+      case 'getTransactionHistory': return getTransactionHistory(safePayload);
+      case 'cancelTransaction': return cancelTransaction(safePayload);
+      case 'correctTransaction': return correctTransaction(safePayload);
+      case 'getHabitData': return getHabitData(safePayload);
+      case 'saveHabitOrder': return saveHabitOrder(safePayload);
+      case 'saveHabit': return saveHabit(safePayload);
+      case 'setHabitCompletion': return setHabitCompletion(safePayload);
+      case 'archiveHabit': return archiveHabit(safePayload);
+      default: throw new Error('Aksi backend tidak tersedia.');
     }
   } finally {
     KK_REQUEST_USER = null;
   }
 }
 
-/**
- * Sends a short-lived verification code only to an active family member email.
- * Unknown addresses receive the same generic response to avoid user enumeration.
- */
-function requestEmailLoginCode_(payload) {
+/** Checks credentials and creates a 30-day app session. */
+function loginWithPassword_(payload) {
   const email = normalizeAuthEmail_(payload.email);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new Error('Masukkan alamat email yang valid.');
+  const password = String(payload.password || '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password || password.length > 128) {
+    throw new Error('Email atau kata sandi tidak valid.');
   }
-
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     const member = getTableObjects_('USERS').find(row =>
-      String(row.email || '').trim().toLowerCase() === email &&
-      isActiveRow_(row)
+      String(row.email || '').trim().toLowerCase() === email && isActiveRow_(row)
     );
-
-    if (!member) {
-      return {
-        ok: true,
-        message: 'Jika email tersebut terdaftar, kode masuk akan dikirim. Periksa Kotak Masuk dan Spam.'
-      };
+    if (!member || !member.password_salt || !member.password_hash) {
+      throw new Error('Email atau kata sandi salah, atau akun belum diaktifkan admin.');
     }
-
+    const actualHash = hashAuthValue_(String(member.password_salt), password);
+    if (!constantTimeAuthEquals_(String(member.password_hash), actualHash)) {
+      throw new Error('Email atau kata sandi salah.');
+    }
     const now = new Date();
-    const existing = getTableObjects_('AUTH_CODES').filter(row =>
-      String(row.email || '').toLowerCase() === email &&
-      row.created_at instanceof Date &&
-      now.getTime() - row.created_at.getTime() < 60 * 60 * 1000
-    );
-    const sentRecently = existing.some(row =>
-      now.getTime() - row.created_at.getTime() < 60 * 1000
-    );
-    if (sentRecently || existing.length >= 5) {
-      return {
-        ok: true,
-        message: 'Permintaan kode terlalu sering. Periksa email atau tunggu beberapa menit sebelum meminta kode baru.'
-      };
-    }
-
-    const sheet = getTableSheet_('AUTH_CODES');
-    const header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
-    const emailColumn = header.indexOf('email') + 1;
-    const consumedColumn = header.indexOf('consumed_at') + 1;
-    const rows = sheet.getLastRow() > 1
-      ? sheet.getRange(2, 1, sheet.getLastRow() - 1, sheet.getLastColumn()).getValues()
-      : [];
-
-    // A newly requested code invalidates all older unused codes for the same email.
-    rows.forEach((row, index) => {
-      if (String(row[emailColumn - 1] || '').toLowerCase() === email && !row[consumedColumn - 1]) {
-        sheet.getRange(index + 2, consumedColumn).setValue(now);
-      }
-    });
-
-    const raw = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
-    const code = String(parseInt(raw, 16) % 1000000).padStart(6, '0');
-    const salt = Utilities.getUuid().replace(/-/g, '');
-    const expiresAt = new Date(now.getTime() + 10 * 60 * 1000);
-    appendObject_('AUTH_CODES', {
-      challenge_id: Utilities.getUuid(),
-      email: email,
-      code_hash: hashAuthValue_(salt, code),
-      salt: salt,
-      created_at: now,
-      expires_at: expiresAt,
-      attempts: 0,
-      consumed_at: ''
-    });
-
-    try {
-      MailApp.sendEmail({
-        to: email,
-        subject: 'Kode masuk Keuangan Keluarga',
-        body: 'Kode masuk Keuangan Keluarga Anda adalah: ' + code +
-          '\n\nKode berlaku selama 10 menit dan hanya dapat digunakan sekali.' +
-          '\nJangan berikan kode ini kepada siapa pun. Jika Anda tidak meminta kode, abaikan email ini.',
-        htmlBody: '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#173a32">' +
-          '<h2>Keuangan Keluarga</h2><p>Gunakan kode berikut untuk masuk:</p>' +
-          '<div style="font-size:30px;font-weight:700;letter-spacing:8px;padding:16px;background:#edf5ef;border-radius:12px;text-align:center">' +
-          code + '</div><p>Kode berlaku selama <b>10 menit</b> dan hanya dapat digunakan sekali.</p>' +
-          '<p>Jangan berikan kode ini kepada siapa pun. Abaikan email ini jika Anda tidak meminta kode.</p></div>',
-        name: 'Keuangan Keluarga'
-      });
-    } catch (error) {
-      const latest = getTableObjects_('AUTH_CODES').filter(row =>
-        String(row.email || '').toLowerCase() === email
-      ).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
-      if (latest) updateAuthRowById_('AUTH_CODES', 'challenge_id', latest.challenge_id, 'consumed_at', now);
-      throw new Error('Email kode masuk belum dapat dikirim. Pastikan admin sudah mengotorisasi layanan email. Detail: ' +
-        String(error && error.message || error));
-    }
-
-    return {
-      ok: true,
-      message: 'Kode verifikasi sudah dikirim ke email yang terdaftar. Periksa Kotak Masuk dan Spam. Kode berlaku 10 menit.'
-    };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/** Verifies a one-time email code and creates a 30-day app session. */
-function verifyEmailLoginCode_(payload) {
-  const email = normalizeAuthEmail_(payload.email);
-  const code = String(payload.code || '').trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{6}$/.test(code)) {
-    throw new Error('Email atau kode verifikasi tidak valid.');
-  }
-
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    const challenges = getTableObjects_('AUTH_CODES')
-      .filter(row => String(row.email || '').toLowerCase() === email)
-      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-    const challenge = challenges[0];
-    const now = new Date();
-
-    if (!challenge || challenge.consumed_at ||
-        !(challenge.expires_at instanceof Date) ||
-        challenge.expires_at.getTime() <= now.getTime()) {
-      throw new Error('Kode verifikasi tidak valid atau sudah kedaluwarsa. Minta kode baru.');
-    }
-
-    const sheet = getTableSheet_('AUTH_CODES');
-    const attempts = Number(challenge.attempts || 0);
-    if (attempts >= 5) throw new Error('Batas percobaan kode tercapai. Minta kode baru.');
-    const expectedHash = String(challenge.code_hash || '');
-    const actualHash = hashAuthValue_(String(challenge.salt || ''), code);
-
-    if (!constantTimeAuthEquals_(expectedHash, actualHash)) {
-      updateAuthRowById_('AUTH_CODES', 'challenge_id', challenge.challenge_id, 'attempts', attempts + 1);
-      throw new Error(attempts + 1 >= 5
-        ? 'Batas percobaan kode tercapai. Minta kode baru.'
-        : 'Kode verifikasi salah. Periksa kembali email Anda.');
-    }
-
-    const member = getTableObjects_('USERS').find(row =>
-      String(row.email || '').trim().toLowerCase() === email &&
-      isActiveRow_(row)
-    );
-    if (!member) throw new Error('Akun ini tidak aktif. Hubungi admin keluarga.');
-
-    updateAuthRowById_('AUTH_CODES', 'challenge_id', challenge.challenge_id, 'consumed_at', now);
-
     const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
     const expiresAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
     appendObject_('AUTH_SESSIONS', {
-      session_id: Utilities.getUuid(),
-      email: email,
+      session_id: Utilities.getUuid(), email: email,
       token_hash: hashAuthValue_('session', token),
-      created_at: now,
-      expires_at: expiresAt,
-      revoked_at: ''
+      created_at: now, expires_at: expiresAt, revoked_at: ''
     });
-
     const adminEmail = String(PropertiesService.getScriptProperties()
       .getProperty(KK_APP_CONFIG.adminEmailProperty) || '').trim().toLowerCase();
-
     return {
-      ok: true,
-      token: token,
-      expiresAt: expiresAt.toISOString(),
+      ok: true, token: token, expiresAt: expiresAt.toISOString(),
+      mustChangePassword: member.must_change_password === true ||
+        String(member.must_change_password).toLowerCase() === 'true',
       profile: {
-        email: email,
-        displayName: String(member.display_name || email),
+        email: email, displayName: String(member.display_name || email),
         isAdmin: email === adminEmail
       }
     };
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Requires a new password after first sign-in. */
+function changeAppPassword_(user, newPasswordValue) {
+  const newPassword = String(newPasswordValue || '');
+  if (newPassword.length < 8 || newPassword.length > 128) {
+    throw new Error('Kata sandi baru minimal 8 karakter.');
+  }
+  const sheet = getTableSheet_('USERS');
+  const width = sheet.getLastColumn();
+  const headers = sheet.getRange(1, 1, 1, width).getValues()[0].map(String);
+  const emailCol = headers.indexOf('email') + 1;
+  const saltCol = headers.indexOf('password_salt') + 1;
+  const hashCol = headers.indexOf('password_hash') + 1;
+  const changeCol = headers.indexOf('must_change_password') + 1;
+  if (![emailCol, saltCol, hashCol, changeCol].every(Boolean)) throw new Error('Kolom kata sandi tidak ditemukan.');
+  const rows = sheet.getLastRow() > 1
+    ? sheet.getRange(2, 1, sheet.getLastRow() - 1, width).getValues() : [];
+  const index = rows.findIndex(row => String(row[emailCol - 1] || '').trim().toLowerCase() === user.email);
+  if (index < 0) throw new Error('Profil pengguna tidak ditemukan.');
+  const salt = Utilities.getUuid().replace(/-/g, '');
+  sheet.getRange(index + 2, saltCol).setValue(salt);
+  sheet.getRange(index + 2, hashCol).setValue(hashAuthValue_(salt, newPassword));
+  sheet.getRange(index + 2, changeCol).setValue(false);
+  return {ok: true, message: 'Kata sandi berhasil diperbarui.'};
 }
 
 function authenticateAppSession_(tokenValue) {
