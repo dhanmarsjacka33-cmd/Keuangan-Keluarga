@@ -1573,14 +1573,11 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
+      // Registration is non-blocking. The browser performs normal update checks;
+      // do not force an extra network round-trip on every app opening.
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-        .then(function (registration) {
-          // Force the browser to check for the latest worker on this visit.
-          return registration.update();
-        })
-        .catch(function (error) {
-          // The main app remains usable if browser policy blocks service workers.
-          setConnection('Aplikasi siap digunakan', 'Sinkronisasi data menggunakan koneksi internet.', 'online');
+        .catch(function () {
+          // The app remains usable online even when service workers are unavailable.
         });
     });
   }
