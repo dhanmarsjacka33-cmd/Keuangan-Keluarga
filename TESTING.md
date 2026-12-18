@@ -24,6 +24,18 @@ Gunakan data dummy, bukan saldo keluarga sebenarnya.
 
 Status: pengguna sudah berhasil menghubungkan frontend GitHub Pages dengan backend Apps Script. Fitur riwayat lengkap, koreksi, pembatalan, dan migrasi kolom request_id pada versi ini baru selesai di source code GitHub; fitur tersebut belum diuji langsung di Apps Script sampai file backend diperbarui dan deployment versi baru diterbitkan. Uji dahulu dengan data dummy atau salinan spreadsheet.
 
+## Piutang Modal Dagang dan pengakuan pemasukan saat pembayaran (aturan B)
+
+1. Terapkan skema baru. Pastikan tabel `RECEIVABLES` terbentuk dan kolom `receivable_id` ditambahkan di ujung tabel `TRANSACTIONS`; data dan kolom lama harus tetap utuh.
+2. Buat penjualan kredit dummy Rp500.000 dengan nama dan nomor WhatsApp. Pastikan piutang muncul dengan status BELUM LUNAS, total sisa piutang Rp500.000, pemasukan bulan ini tidak berubah, dan saldo seluruh akun tidak berubah.
+3. Catat pembayaran sebagian Rp200.000 ke salah satu akun. Pastikan status menjadi DIBAYAR SEBAGIAN, sisa piutang Rp300.000, transaksi INCOME Rp200.000 tercatat pada tanggal pembayaran, saldo akun penerima bertambah Rp200.000, dan pemasukan bulan ini bertambah Rp200.000.
+4. Catat pelunasan Rp300.000. Pastikan status menjadi LUNAS, sisa piutang nol, saldo akun penerima bertambah Rp300.000, dan total pemasukan yang diakui dari piutang tersebut tepat Rp500.000 (bukan Rp1.000.000).
+5. Periksa tombol Ingatkan via WhatsApp. Pastikan nomor 08... dibuka sebagai nomor 62... dan pesan berisi nama pelanggan serta sisa tagihan yang benar.
+6. Uji nomor WhatsApp tidak valid, nominal nol/negatif/desimal, pembayaran melebihi sisa piutang, akun penerima tidak valid, dan pengiriman ulang dengan request_id sama. Semua permintaan tidak valid harus ditolak dan pengiriman ulang tidak boleh menggandakan pemasukan.
+7. Pastikan transaksi pembayaran piutang memiliki `receivable_id` dan pembatalan/pembalik yang terkait tetap membawa ID tersebut. Penjualan piutang yang belum dibayar tidak boleh menghasilkan baris pemasukan.
+8. Lakukan seluruh pengujian dengan data dummy atau salinan spreadsheet sebelum memakai data keluarga sebenarnya.
+
+
 
 ## Riwayat, koreksi, pembatalan, dan perlindungan pengiriman ulang
 
