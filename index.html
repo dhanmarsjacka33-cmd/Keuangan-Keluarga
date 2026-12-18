@@ -178,6 +178,41 @@
           <div id="accounts" class="account-grid"><p class="empty-state">Menunggu data dari backend...</p></div>
         </section>
 
+        <section class="panel receivables-panel" aria-labelledby="receivables-title">
+          <div class="section-heading">
+            <div><p class="eyebrow">MODAL DAGANG</p><h2 id="receivables-title">Piutang penjualan</h2>
+              <p class="section-hint">Penjualan belum lunas dicatat sebagai piutang, bukan pemasukan. Pemasukan baru muncul saat pembayaran diterima.</p></div>
+          </div>
+          <details class="receivable-create" open>
+            <summary>＋ Catat penjualan belum lunas</summary>
+            <form id="receivable-form" class="receivable-form">
+              <label for="receivable-customer">Nama pelanggan
+                <input id="receivable-customer" name="customerName" type="text" maxlength="120" required placeholder="Nama orang yang berutang">
+              </label>
+              <label for="receivable-whatsapp">Nomor WhatsApp
+                <input id="receivable-whatsapp" name="whatsapp" type="tel" inputmode="tel" maxlength="20" required placeholder="081234567890">
+              </label>
+              <label for="receivable-amount">Total penjualan (Rp)
+                <input id="receivable-amount" name="amount" type="number" min="1" step="1" inputmode="numeric" required placeholder="0">
+              </label>
+              <div class="receivable-form-row">
+                <label for="receivable-date">Tanggal penjualan
+                  <input id="receivable-date" name="date" type="date" required>
+                </label>
+                <label for="receivable-description">Catatan barang (opsional)
+                  <input id="receivable-description" name="description" type="text" maxlength="300" placeholder="Contoh: stok kue">
+                </label>
+              </div>
+              <button id="receivable-save" class="button button-primary" type="submit" disabled>Simpan piutang</button>
+              <p id="receivable-message" class="form-message" role="status" aria-live="polite"></p>
+            </form>
+          </details>
+          <div class="receivable-summary">
+            <span>Total sisa piutang</span><strong id="receivable-total">Rp0</strong>
+          </div>
+          <div id="receivable-list" class="receivable-list"><p class="empty-state">Memuat data piutang...</p></div>
+        </section>
+
         <section class="panel history-panel">
           <div class="section-heading history-heading">
             <div><p class="eyebrow">DATABASE TRANSAKSI</p><h2>Riwayat lengkap</h2><p class="section-hint">Cari, periksa, koreksi, atau batalkan transaksi.</p></div>
