@@ -32,3 +32,10 @@ Modal Dagang adalah kelompok saldo yang dialokasikan untuk usaha. Omzet tidak sa
 
 ## Keamanan dan koreksi
 Akses diverifikasi di server berdasarkan email Google yang diizinkan. Transaksi dicatat dengan identitas pencatat. Koreksi/pembatalan transaksi dari UI belum tersedia; jangan menghapus baris transaksi secara manual.
+
+## Database pelanggan
+
+- Master pelanggan disimpan terpisah pada tabel `CUSTOMERS` dengan ID tetap, nama, nomor WhatsApp, catatan, dan status aktif.
+- Penjualan piutang baru dapat dihubungkan ke `customer_id`; pelanggan tersimpan dapat dipilih kembali agar nama dan WhatsApp terisi otomatis.
+- Riwayat piutang lama diimpor otomatis ke master pelanggan berdasarkan nomor WhatsApp yang dinormalisasi. Proses ini hanya menambahkan data pelanggan dan mengisi relasi `customer_id`; nilai penjualan, pembayaran, dan transaksi lama tidak diubah.
+- Ringkasan pelanggan menampilkan jumlah penjualan, total nilai penjualan, total pembayaran, sisa piutang, dan riwayat pembelian.
