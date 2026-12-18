@@ -1,22 +1,9 @@
 (function () {
   'use strict';
 
-  var NAMESPACE = 'KEUANGAN_KELUARGA';
   var config = window.KK_CONFIG || {};
   var backendUrl = String(config.backendUrl || '').trim();
   var backendUrlIsValid = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(backendUrl);
-  var bridgeOrigin = '';
-  var bridgeWindow = null;
-  var backendFrame = null;
-  var bridgeFrameLoaded = false;
-  var bridgeHelloCount = 0;
-  var lastBridgeOrigin = '';
-  var lastBridgeMessageType = '';
-  var lastBridgeNonceState = 'belum ada sinyal';
-  var bridgeNonce = readBridgeNonce();
-  var requestNumber = 0;
-  var pending = new Map();
-  var readyWaiters = [];
   var data = null;
   var historyPage = 1;
   var historyPageSize = 20;
@@ -27,26 +14,6 @@
   var AUTH_SESSION_KEY = 'kk_app_session_v2';
   var authToken = readAuthToken();
   var pendingLoginEmail = '';
-
-  function createBridgeNonce() {
-    var bytes = new Uint8Array(16);
-    if (window.crypto && window.crypto.getRandomValues) {
-      window.crypto.getRandomValues(bytes);
-    } else {
-      for (var i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
-    }
-    return Array.prototype.map.call(bytes, function (value) {
-      return value.toString(16).padStart(2, '0');
-    }).join('');
-  }
-
-  function readBridgeNonce() {
-    try {
-      var value = new URLSearchParams(window.location.search).get('bridgeNonce') || '';
-      if (/^[a-f0-9]{32}$/i.test(value)) return value;
-    } catch (error) {}
-    return createBridgeNonce();
-  }
 
   function byId(id) { return document.getElementById(id); }
 
@@ -179,104 +146,11 @@
     node.classList.toggle('is-error', !!isError);
   }
 
-  function isGoogleBridgeOrigin(origin) {
-    try {
-      var url = new URL(origin);
-      return url.protocol === 'https:' &&
-        (url.hostname === 'script.google.com' || url.hostname.endsWith('.googleusercontent.com'));
-    } catch (error) {
-      return false;
-    }
-  }
-
-  // GAS HTML Service runs inside nested Google sandbox frames.
-  // The inner frame proactively sends READY to this page.
-
-  function startBackendBridge() {
-    if (backendFrame || !backendUrlIsValid) return;
-
-    backendFrame = document.createElement('iframe');
-    backendFrame.title = 'Koneksi database keluarga';
-    backendFrame.setAttribute('aria-hidden', 'true');
-    backendFrame.tabIndex = -1;
-    backendFrame.style.cssText =
-      'position:fixed;width:1px;height:1px;left:-10px;bottom:0;opacity:0;' +
-      'border:0;pointer-events:none;z-index:-1;';
-
-    backendFrame.addEventListener('load', function () {
-      bridgeFrameLoaded = true;
-      if (!bridgeWindow) {
-        setConnection('Jembatan GAS dimuat', 'Menunggu sinyal kesiapan dari Google Apps Script...', '');
-      }
-    });
-
-    var separator = backendUrl.indexOf('?') === -1 ? '?' : '&';
-    backendFrame.src = backendUrl + separator +
-      'bridge=1&nonce=' + encodeURIComponent(bridgeNonce);
-    document.body.appendChild(backendFrame);
-  }
-
-  window.addEventListener('message', function (event) {
-    var message = event.data;
-    // Apps Script's sandbox can expose an opaque "null" origin. Capture only
-    // our namespaced bridge packets; never record email, token, or financial data.
-    if (message && message.namespace === NAMESPACE) {
-      lastBridgeOrigin = String(event.origin || 'null').slice(0, 180);
-      lastBridgeMessageType = message.type ? String(message.type) : 'pesan tanpa tipe';
-      lastBridgeNonceState = message.nonce === bridgeNonce ? 'cocok' : 'tidak cocok/tidak ada';
-    }
-    // Accept the opaque origin only with this page's unpredictable nonce.
-    if (!backendFrame ||
-        (event.origin !== 'null' && !isGoogleBridgeOrigin(event.origin))) return;
-    if (!message || message.namespace !== NAMESPACE || message.nonce !== bridgeNonce) return;
-
-    if (message.type === 'READY') {
-      if (bridgeWindow && bridgeWindow !== event.source) return;
-      bridgeWindow = event.source;
-      bridgeOrigin = event.origin;
-      setConnection('Terhubung ke backend', 'Memeriksa izin akun Google...', 'online');
-      readyWaiters.splice(0).forEach(function (waiter) {
-        clearTimeout(waiter.timer);
-        (waiter.retryTimers || []).forEach(clearTimeout);
-        waiter.resolve();
-      });
-      return;
-    }
-
-    if (message.type !== 'RESPONSE' || event.source !== bridgeWindow ||
-        event.origin !== bridgeOrigin) return;
-    var task = pending.get(message.id);
-    if (!task) return;
-    clearTimeout(task.timer);
-    pending.delete(message.id);
-    if (message.ok) task.resolve(message.result);
-    else task.reject(new Error(message.error || 'Backend menolak permintaan.'));
-  });
-
-  function waitForBridge() {
-    if (bridgeWindow) return Promise.resolve();
-    return new Promise(function (resolve, reject) {
-      var waiter = { resolve: resolve, reject: reject, timer: null, retryTimers: [] };
-      function removeWaiter() {
-        clearTimeout(waiter.timer);
-        waiter.retryTimers.forEach(clearTimeout);
-        readyWaiters = readyWaiters.filter(function (item) { return item !== waiter; });
-      }
-      waiter.timer = setTimeout(function () {
-        removeWaiter();
-        var diagnosis = [
-          'iframe=' + (bridgeFrameLoaded ? 'dimuat' : 'belum dimuat'),
-          'origin=' + (lastBridgeOrigin || 'tidak ada'),
-          'pesan=' + (lastBridgeMessageType || 'tidak ada'),
-          'nonce=' + lastBridgeNonceState,
-          'HELLO=' + bridgeHelloCount
-        ].join('; ');
-        reject(new Error('Jembatan GAS belum mengirim sinyal siap. Diagnosis: ' + diagnosis));
-      }, 18000);
-      readyWaiters.push(waiter);
-    });
-  }
-
+  /**
+   * Simple POST transport to Apps Script ContentService.
+   * text/plain avoids CORS preflight; Apps Script returns JSON after redirect.
+   * Session tokens stay in the request body and never enter the URL.
+   */
   function rpc(method, payload) {
     var requestPayload = Object.assign({}, payload || {});
     if (method !== 'loginWithPassword') {
@@ -286,24 +160,44 @@
       requestPayload.authToken = authToken;
     }
 
-    return waitForBridge().then(function () {
-      return new Promise(function (resolve, reject) {
-        requestNumber += 1;
-        var id = 'req-' + Date.now() + '-' + requestNumber;
-        var timer = setTimeout(function () {
-          pending.delete(id);
-          reject(new Error('Backend belum memberi jawaban. Periksa riwayat sebelum mencoba ulang.'));
-        }, 30000);
-        pending.set(id, { resolve: resolve, reject: reject, timer: timer });
-        bridgeWindow.postMessage({
-          namespace: NAMESPACE,
-          nonce: bridgeNonce,
-          type: 'REQUEST',
-          id: id,
-          method: method,
-          payload: requestPayload
-        }, bridgeOrigin === 'null' ? '*' : bridgeOrigin);
-      });
+    return fetch(backendUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ method: method, payload: requestPayload }),
+      redirect: 'follow',
+      cache: 'no-store'
+    }).then(function (response) {
+      if (!response.ok) {
+        setConnection('Koneksi backend gagal', 'Layanan mengembalikan HTTP ' + response.status + '.', 'error');
+        throw new Error('Koneksi backend gagal (HTTP ' + response.status + ').');
+      }
+      return response.text();
+    }).then(function (raw) {
+      var body;
+      try {
+        body = JSON.parse(raw);
+      } catch (error) {
+        setConnection('Respons backend tidak dikenali',
+          'Pastikan Auth.gs versi API POST sudah disimpan dan di-deploy.', 'error');
+        throw new Error('Respons backend tidak dikenali. Periksa deployment GAS terbaru.');
+      }
+
+      if (!body || typeof body !== 'object') {
+        setConnection('Respons backend tidak valid', 'Layanan mengirim jawaban yang tidak sesuai.', 'error');
+        throw new Error('Respons backend tidak valid.');
+      }
+
+      setConnection('Terhubung ke backend', 'Koneksi database keluarga aktif.', 'online');
+      if (body.ok !== true) {
+        throw new Error(String(body.error || 'Permintaan backend ditolak.'));
+      }
+      return body.result;
+    }).catch(function (error) {
+      if (error && (error.name === 'TypeError' || error.name === 'AbortError')) {
+        setConnection('Backend belum terjangkau',
+          'Periksa internet dan pastikan deployment GAS mengizinkan akses siapa saja.', 'error');
+      }
+      throw error;
     });
   }
 
@@ -1615,7 +1509,7 @@
     byId('date').value = todayString();
     updateTypeButtons();
     setConnection('Menghubungkan ke layanan keluarga', 'Menyiapkan koneksi aman ke database...', '');
-    startBackendBridge();
+    setConnection('Siap terhubung', 'Masuk untuk menyinkronkan data keluarga.', '');
 
     if (authToken) {
       showLoginScreen('Memeriksa sesi masuk yang tersimpan...', false);
