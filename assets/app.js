@@ -686,7 +686,7 @@
   }
 
   function habitActionsMenuHtml(habit, family) {
-    if (family ? !habit.createdByMe : !habit.createdByMe) return '';
+    if (family && !habit.createdByMe) return '';
     var actionAttribute = family ? 'data-family-action' : 'data-habit-action';
     return '<details class="habit-actions-menu"><summary aria-label="Tindakan kebiasaan" title="Tindakan lainnya">•••</summary>' +
       '<div class="habit-actions-popover">' +
