@@ -725,12 +725,12 @@
     }).join('');
   }
 
-  function updateHabitProgress(prefix, stat, description) {
+  function updateHabitProgress(prefix, stat) {
     var completed = Number(stat && stat.completed || 0);
     var scheduled = Number(stat && stat.scheduled || 0);
     var rate = Number(stat && stat.rate || 0);
-    byId(prefix + '-ratio').textContent = completed + '/' + scheduled;
-    byId(prefix + '-week').textContent = description || (rate + '% minggu ini');
+    byId(prefix + '-ratio').textContent = rate + '%';
+    byId(prefix + '-week').textContent = completed + '/' + scheduled + ' selesai';
   }
 
   function habitOrderControlsHtml(listKey, id, index, total) {
@@ -923,12 +923,9 @@
     byId('habit-family-my-legend').textContent = result.profile.displayName || 'Saya';
     byId('habit-family-partner-legend').textContent = result.partnerName || 'Pasangan';
 
-    updateHabitProgress('habit-own', result.week && result.week.own,
-      (result.week && result.week.own && result.week.own.rate || 0) + '% kebiasaan pribadi + bersama');
-    updateHabitProgress('habit-partner', result.week && result.week.partner,
-      (result.week && result.week.partner && result.week.partner.rate || 0) + '% dari target yang dibagikan');
-    updateHabitProgress('habit-family', result.week && result.week.family,
-      (result.week && result.week.family && result.week.family.rate || 0) + '% dari centang berdua');
+    updateHabitProgress('habit-own', result.week && result.week.own);
+    updateHabitProgress('habit-partner', result.week && result.week.partner);
+    updateHabitProgress('habit-family', result.week && result.week.family);
 
     var headerHtml = renderHabitWeekHeader(weekDates);
     byId('habit-own-head').innerHTML = headerHtml;
