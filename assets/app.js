@@ -646,7 +646,23 @@
   var habitOrderSaving = new Set();
   var habitOrderMode = false;
   var habitWeekStart = '';
+  var activeHabitTab = 'own';
   var habitDayNames = { 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab', 7: 'Min' };
+
+  function activateHabitTab(tabKey, moveFocus) {
+    var validTabs = ['own', 'shared', 'family'];
+    var selected = validTabs.includes(tabKey) ? tabKey : 'own';
+    activeHabitTab = selected;
+    document.querySelectorAll('[data-habit-tab]').forEach(function (button) {
+      var active = button.getAttribute('data-habit-tab') === selected;
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      button.tabIndex = active ? 0 : -1;
+      if (active && moveFocus) button.focus();
+    });
+    document.querySelectorAll('[data-habit-panel]').forEach(function (panel) {
+      panel.hidden = panel.getAttribute('data-habit-panel') !== selected;
+    });
+  }
 
   function addClientHabitDays(dateValue, offset) {
     var parts = String(dateValue).split('-').map(Number);
@@ -789,8 +805,7 @@
     var actions = allowActions ? habitActionsMenuHtml(habit, listKey === 'FAMILY') : '';
     var tools = habitOrderControlsHtml(listKey, habit.id, index, total);
     var name = '<strong>' + escapeHtml(habit.name) + '</strong>' +
-      '<small>' + escapeHtml(habit.categoryLabel) + ' · ' +
-      escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small>';
+      '<small>' + escapeHtml(habit.categoryLabel) + '</small>';
     return '<div class="habit-week-name">' +
       '<div class="habit-week-name-copy">' + name + '</div>' +
       '<div class="habit-week-row-tools">' + tools + actions + '</div>' +
@@ -933,7 +948,7 @@
       return familyHabitCardHtml(habit, index, familyHabits.length, weekDates);
     }).join('') || '<p class="empty-state">Belum ada target bersama. Tambahkan kebiasaan dan pilih jenis “Bersama”.</p>';
 
-    byId('habit-partner-panel').hidden = false;
+    activateHabitTab(activeHabitTab);
     setMessage('habit-message', 'Tandai pencapaian langsung pada kolom hari yang sesuai. Hari mendatang belum bisa dicentang.', false);
   }
 
@@ -1273,6 +1288,27 @@
   setupHabitOrderList('habit-own-list', 'OWN');
   setupHabitOrderList('habit-shared-list', 'SHARED');
   setupHabitOrderList('habit-family-list', 'FAMILY');
+
+  var habitTabKeys = ['own', 'shared', 'family'];
+  document.querySelectorAll('[data-habit-tab]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      activateHabitTab(button.getAttribute('data-habit-tab'));
+    });
+    button.addEventListener('keydown', function (event) {
+      var step = event.key === 'ArrowRight' ? 1 : (event.key === 'ArrowLeft' ? -1 : 0);
+      if (!step) return;
+      event.preventDefault();
+      var currentIndex = habitTabKeys.indexOf(button.getAttribute('data-habit-tab'));
+      var nextIndex = (currentIndex + step + habitTabKeys.length) % habitTabKeys.length;
+      activateHabitTab(habitTabKeys[nextIndex], true);
+    });
+  });
+
+  byId('habit-add-open').addEventListener('click', function () {
+    byId('habit-create').open = true;
+    byId('habit-create').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    byId('habit-form-title').focus();
+  });
 
   byId('habit-own-list').addEventListener('change', function (event) {
     var checkbox = event.target.closest('input[data-habit-check="personal"]');
