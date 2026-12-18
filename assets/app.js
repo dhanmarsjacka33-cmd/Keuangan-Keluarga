@@ -390,6 +390,29 @@
     byId('history-list').innerHTML = html || '<p class="empty-state history-empty">Tidak ada transaksi yang cocok dengan filter ini.</p>';
   }
 
+  function renderCustomers(items) {
+    var customers = Array.isArray(items) ? items : [];
+    var select = byId('receivable-customer-select');
+    var selected = select.value;
+    select.innerHTML = '<option value="">Pilih pelanggan atau isi data baru</option>' +
+      customers.map(function (customer) {
+        return '<option value="' + escapeHtml(customer.id) + '">' +
+          escapeHtml(customer.name) + ' · ' + escapeHtml(customer.whatsapp) + '</option>';
+      }).join('');
+    if (customers.some(function (customer) { return customer.id === selected; })) select.value = selected;
+    byId('customer-count').textContent = customers.length + ' pelanggan';
+    byId('customer-list').innerHTML = customers.map(function (customer) {
+      return '<article class="receivable-card customer-card"><div class="receivable-card-top"><div><strong>' +
+        escapeHtml(customer.name) + '</strong><small>' + escapeHtml(customer.whatsapp) +
+        (customer.notes ? ' · ' + escapeHtml(customer.notes) : '') + '</small></div>' +
+        '<span class="receivable-status is-paid">' + customer.saleCount + ' transaksi</span></div>' +
+        '<div class="receivable-amount-grid"><div><small>Total penjualan</small><b>' + money(customer.totalSales) +
+        '</b></div><div><small>Sudah dibayar</small><b>' + money(customer.totalPaid) +
+        '</b></div><div><small>Sisa piutang</small><b class="receivable-outstanding">' + money(customer.outstanding) +
+        '</b></div></div></article>';
+    }).join('') || '<p class="empty-state">Belum ada pelanggan tersimpan.</p>';
+  }
+
   function renderReceivables(items) {
     var rows = Array.isArray(items) ? items : [];
     var total = rows.reduce(function (sum, item) { return sum + Number(item.outstanding || 0); }, 0);
@@ -538,6 +561,7 @@
       selectDifferentDestination();
     }
 
+    renderCustomers(data.customers || []);
     renderReceivables(data.receivables || []);
 
     populateHistoryFilters();
@@ -1234,11 +1258,43 @@
     });
   });
 
+  byId('receivable-customer-select').addEventListener('change', function () {
+    var customer = (data && data.customers || []).find(function (item) { return item.id === this.value; }, this);
+    if (customer) {
+      byId('receivable-customer').value = customer.name;
+      byId('receivable-whatsapp').value = customer.whatsapp;
+    }
+  });
+
+  byId('customer-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var payload = {
+      customerName: byId('customer-name').value.trim(),
+      whatsapp: byId('customer-whatsapp').value.trim(),
+      notes: byId('customer-notes').value.trim()
+    };
+    var button = byId('customer-save');
+    button.disabled = true;
+    button.textContent = 'Menyimpan...';
+    setMessage('customer-message', '', false);
+    rpc('createCustomer', payload).then(function () {
+      byId('customer-form').reset();
+      setMessage('customer-message', '✓ Pelanggan tersimpan di database.', false);
+      return loadDashboard({ silent: true });
+    }).catch(function (error) {
+      setMessage('customer-message', error.message || 'Pelanggan belum berhasil disimpan.', true);
+    }).finally(function () {
+      button.disabled = false;
+      button.textContent = 'Simpan pelanggan';
+    });
+  });
+
   byId('receivable-date').value = todayString();
   byId('receivable-form').addEventListener('submit', function (event) {
     event.preventDefault();
     if (!data) return;
     var payload = {
+      customerId: byId('receivable-customer-select').value,
       customerName: byId('receivable-customer').value.trim(),
       whatsapp: byId('receivable-whatsapp').value.trim(),
       amount: Number(byId('receivable-amount').value),
