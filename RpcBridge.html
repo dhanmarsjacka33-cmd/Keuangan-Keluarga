@@ -21,49 +21,39 @@
     'setHabitCompletion', 'archiveHabit'
   ];
 
-  // Remember the exact frontend window that sent HELLO. Apps Script may add
-  // wrapper frames, so do not assume window.top is the frontend in every browser.
-  var frontendWindow = null;
-  var frontendOrigin = '';
+  // HtmlService nests user HTML inside Google's wrapper frames.
+  // Reach the GitHub Pages window above all three GAS frame layers.
+  var frontendWindow = window.parent && window.parent.parent &&
+    window.parent.parent.parent;
+  var frontendOrigin = allowedOrigins.length === 1 ? allowedOrigins[0] : '';
 
-  function sendToFrontend(targetWindow, origin, message) {
-    if (!targetWindow || allowedOrigins.indexOf(origin) === -1) return;
-    targetWindow.postMessage(Object.assign({
+  function sendToFrontend(message) {
+    if (!frontendWindow || frontendWindow === window || !frontendOrigin) return;
+    frontendWindow.postMessage(Object.assign({
       namespace: namespace,
       nonce: expectedNonce
-    }, message), origin);
+    }, message), frontendOrigin);
   }
 
+  // Send READY proactively: the parent page cannot address this inner
+  // sandbox window through the outer iframe's contentWindow.
+  sendToFrontend({ type: 'READY', protocol: 3 });
+
   window.addEventListener('message', function (event) {
-    // Accept messages only from the configured GitHub Pages origin and only
-    // when they carry this iframe instance's unpredictable nonce.
-    if (allowedOrigins.indexOf(event.origin) === -1) return;
+    if (event.source !== frontendWindow ||
+        event.origin !== frontendOrigin ||
+        allowedOrigins.indexOf(event.origin) === -1) return;
 
     var message = event.data;
     if (!message || message.namespace !== namespace ||
-        message.nonce !== expectedNonce || !event.source) return;
-
-    if (message.type === 'HELLO') {
-      frontendWindow = event.source;
-      frontendOrigin = event.origin;
-      sendToFrontend(frontendWindow, frontendOrigin, {
-        type: 'READY',
-        protocol: 3
-      });
-      return;
-    }
-
-    // Bind every RPC request to the same window that completed the handshake.
-    if (message.type !== 'REQUEST' ||
-        event.source !== frontendWindow ||
-        event.origin !== frontendOrigin) return;
+        message.nonce !== expectedNonce || message.type !== 'REQUEST') return;
 
     var requestId = typeof message.id === 'string' ? message.id.slice(0, 100) : '';
     var method = String(message.method || '');
     if (!requestId) return;
 
     function sendResponse(ok, result) {
-      sendToFrontend(frontendWindow, frontendOrigin, {
+      sendToFrontend({
         type: 'RESPONSE',
         id: requestId,
         ok: ok,
