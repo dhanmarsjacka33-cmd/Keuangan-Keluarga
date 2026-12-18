@@ -2,6 +2,16 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
+  <script>
+    // Prevent a login-screen flash when this device already has a saved app session.
+    try {
+      if (localStorage.getItem('kk_app_session_v2')) {
+        document.documentElement.classList.add('kk-session-pending');
+      }
+    } catch (error) {}
+  </script>
+  <link rel="preconnect" href="https://script.google.com" crossorigin>
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#153d35">
   <meta name="description" content="Catat, telusuri, dan kelola keuangan keluarga.">
@@ -12,7 +22,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261218-postapi1">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261218-faststart1">
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -440,6 +450,6 @@
   </div>
 
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261218-postapi1"></script>
+  <script src="./assets/app.js?v=20261218-faststart1"></script>
 </body>
 </html>
