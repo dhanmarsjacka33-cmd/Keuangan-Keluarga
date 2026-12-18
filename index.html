@@ -247,12 +247,13 @@
         <section id="history-panel" class="panel history-panel" aria-labelledby="history-title">
           <div class="section-heading history-heading">
             <div><p class="eyebrow">AKTIVITAS TERBARU</p><h2 id="history-title">Transaksi terakhir</h2><p class="section-hint">Lima transaksi terbaru keluarga.</p></div>
-            <span id="history-count" class="history-count">Memuat...</span>
+            
           </div>
           <div id="history-preview-list" class="history-preview-list"><p class="empty-state">Transaksi terbaru dimuat saat bagian ini dibuka.</p></div>
           <details class="history-full-details">
             <summary>Lihat semua riwayat dan filter</summary>
             <div class="history-full-content">
+              <p class="history-full-count">Total transaksi: <strong id="history-count">Memuat...</strong></p>
               <form id="history-filter" class="history-filters">
                 <label class="search-field" for="history-search">Cari transaksi
                   <input id="history-search" type="search" placeholder="Keterangan, akun, kategori, pencatat...">
@@ -336,7 +337,7 @@
           </label>
           <div class="habit-toolbar-actions">
             <button id="habit-refresh" class="button button-secondary" type="button">Perbarui</button>
-            <button id="habit-order-toggle" class="button button-secondary" type="button" aria-pressed="false">Atur urutan</button>
+            <button id="habit-order-toggle" class="button button-secondary habit-order-toggle" type="button" aria-pressed="false">Atur urutan</button>
           </div>
         </div>
       </section>
