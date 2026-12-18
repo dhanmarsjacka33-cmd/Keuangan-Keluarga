@@ -903,8 +903,10 @@
     byId('habit-week-label').textContent = habitWeekRangeLabel(weekDates);
     var currentWeekStart = clientHabitWeekStart(todayString());
     byId('habit-week-next').disabled = habitWeekStart >= currentWeekStart;
-    byId('habit-own-name').textContent = 'Saya · ' + (result.profile.displayName || 'Akun Anda');
+    byId('habit-own-name').textContent = 'Saya';
     byId('habit-partner-name').textContent = result.partnerName || 'Pasangan';
+    byId('habit-family-my-legend').textContent = result.profile.displayName || 'Saya';
+    byId('habit-family-partner-legend').textContent = result.partnerName || 'Pasangan';
 
     updateHabitProgress('habit-own', result.week && result.week.own,
       (result.week && result.week.own && result.week.own.rate || 0) + '% kebiasaan pribadi + bersama');
@@ -931,7 +933,7 @@
       return familyHabitCardHtml(habit, index, familyHabits.length, weekDates);
     }).join('') || '<p class="empty-state">Belum ada target bersama. Tambahkan kebiasaan dan pilih jenis “Bersama”.</p>';
 
-    byId('habit-partner-panel').hidden = !sharedHabits.length;
+    byId('habit-partner-panel').hidden = false;
     setMessage('habit-message', 'Tandai pencapaian langsung pada kolom hari yang sesuai. Hari mendatang belum bisa dicentang.', false);
   }
 
