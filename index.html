@@ -186,6 +186,9 @@
           <details class="receivable-create" open>
             <summary>＋ Catat penjualan belum lunas</summary>
             <form id="receivable-form" class="receivable-form">
+              <label for="receivable-customer-select">Pilih pelanggan tersimpan
+                <select id="receivable-customer-select"><option value="">Pilih pelanggan atau isi data baru</option></select>
+              </label>
               <label for="receivable-customer">Nama pelanggan
                 <input id="receivable-customer" name="customerName" type="text" maxlength="120" required placeholder="Nama orang yang berutang">
               </label>
@@ -211,6 +214,24 @@
             <span>Total sisa piutang</span><strong id="receivable-total">Rp0</strong>
           </div>
           <div id="receivable-list" class="receivable-list"><p class="empty-state">Memuat data piutang...</p></div>
+          <details class="customer-database">
+            <summary>＋ Database pelanggan</summary>
+            <form id="customer-form" class="receivable-form">
+              <label for="customer-name">Nama pelanggan
+                <input id="customer-name" type="text" maxlength="120" required placeholder="Nama pelanggan">
+              </label>
+              <label for="customer-whatsapp">Nomor WhatsApp
+                <input id="customer-whatsapp" type="tel" inputmode="tel" maxlength="20" required placeholder="081234567890">
+              </label>
+              <label for="customer-notes">Catatan pelanggan (opsional)
+                <input id="customer-notes" type="text" maxlength="300" placeholder="Alamat atau keterangan">
+              </label>
+              <button id="customer-save" class="button button-secondary" type="submit">Simpan pelanggan</button>
+              <p id="customer-message" class="form-message" role="status" aria-live="polite"></p>
+            </form>
+            <div class="receivable-summary"><span>Daftar pelanggan dan ringkasan pembelian</span><strong id="customer-count">0 pelanggan</strong></div>
+            <div id="customer-list" class="receivable-list"><p class="empty-state">Memuat database pelanggan...</p></div>
+          </details>
         </section>
 
         <section class="panel history-panel">
