@@ -1664,3 +1664,39 @@ footer { color: #718278; }
 @media (prefers-reduced-motion: reduce) {
   .habit-week-checkbox > span { transition: none; }
 }
+
+
+.habit-week-scroll-hint {
+  display: none;
+  margin: -4px 0 0;
+  color: #839087;
+  font-size: .61rem;
+  text-align: right;
+}
+.habit-family-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: -2px 0 8px;
+}
+.habit-family-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #687970;
+  font-size: .63rem;
+  font-weight: 750;
+}
+.habit-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: #247553;
+}
+.habit-legend-dot.is-partner { background: #8b79bb; }
+@media (max-width: 560px) {
+  .habit-week-scroll-hint { display: block; }
+  .habit-family-legend { gap: 8px; }
+  .habit-family-legend > span { font-size: .59rem; }
+}
