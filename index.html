@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261218-ux3">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261218-loop1">
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -324,18 +324,24 @@
     </main>
 
     <main id="habit-view" class="habit-view view-panel" hidden>
-      <section class="habit-hero">
+      <section class="habit-hero loop-habit-hero">
         <div class="habit-hero-copy">
           <p class="eyebrow light">TUMBUH BERSAMA</p>
           <h2>Habit Keluarga</h2>
-          <p>Kebiasaan kecil yang dilakukan konsisten akan membawa perubahan besar.</p>
+          <p>Checklist mingguan untuk menjaga kebiasaan baik tetap konsisten.</p>
         </div>
-        <div class="habit-date-control">
-          <label for="habit-date">Tanggal aktivitas
-            <input id="habit-date" type="date">
-          </label>
+        <div class="habit-week-toolbar" aria-label="Navigasi minggu">
+          <div class="habit-week-switch">
+            <button id="habit-week-prev" type="button" aria-label="Minggu sebelumnya">‹</button>
+            <div class="habit-week-title">
+              <small>MINGGU AKTIF</small>
+              <strong id="habit-week-label">Memuat minggu...</strong>
+            </div>
+            <button id="habit-week-next" type="button" aria-label="Minggu berikutnya">›</button>
+          </div>
           <div class="habit-toolbar-actions">
-            <button id="habit-refresh" class="button button-secondary" type="button">Perbarui</button>
+            <button id="habit-week-today" class="button button-secondary" type="button">Minggu ini</button>
+            <button id="habit-refresh" class="button button-secondary" type="button" aria-label="Perbarui Habit">↻</button>
             <button id="habit-order-toggle" class="button button-secondary habit-order-toggle" type="button" aria-pressed="false">Atur urutan</button>
           </div>
         </div>
@@ -343,113 +349,123 @@
 
       <p id="habit-message" class="form-message" role="status" aria-live="polite"></p>
 
-      <section class="habit-summary-grid" aria-label="Ringkasan kebiasaan">
-        <article class="habit-summary-card">
-          <div class="habit-summary-top"><span class="habit-avatar">S</span><div><strong id="habit-own-name">Kebiasaan saya</strong><small>Target pada tanggal terpilih</small></div></div>
-          <strong class="habit-ratio" id="habit-own-ratio">0/0</strong>
-          <div class="habit-progress"><span id="habit-own-progress" style="width:0%"></span></div>
-          <p>Progres 7 hari: <b id="habit-own-week">0%</b></p>
+      <section class="habit-summary-inline" aria-label="Ringkasan pencapaian mingguan">
+        <article class="habit-summary-chip">
+          <span id="habit-own-name">Saya</span>
+          <strong id="habit-own-ratio">0/0</strong>
+          <small id="habit-own-week">0% minggu ini</small>
         </article>
-        <article class="habit-summary-card">
-          <div class="habit-summary-top"><span class="habit-avatar partner-avatar">P</span><div><strong id="habit-partner-name">Kebiasaan pasangan</strong><small>Target yang dibagikan</small></div></div>
-          <strong class="habit-ratio" id="habit-partner-ratio">0/0</strong>
-          <div class="habit-progress partner-progress"><span id="habit-partner-progress" style="width:0%"></span></div>
-          <p>Progres 7 hari: <b id="habit-partner-week">0%</b></p>
+        <article class="habit-summary-chip">
+          <span id="habit-partner-name">Pasangan</span>
+          <strong id="habit-partner-ratio">0/0</strong>
+          <small id="habit-partner-week">0% minggu ini</small>
         </article>
-        <article class="habit-summary-card">
-          <div class="habit-summary-top"><span class="habit-avatar family-avatar">♥</span><div><strong>Target bersama</strong><small>Pencapaian Suami dan Istri</small></div></div>
-          <strong class="habit-ratio" id="habit-family-ratio">0/0</strong>
-          <div class="habit-progress family-progress"><span id="habit-family-progress" style="width:0%"></span></div>
-          <p>Progres 7 hari: <b id="habit-family-week">0%</b></p>
+        <article class="habit-summary-chip">
+          <span>Kebiasaan bersama</span>
+          <strong id="habit-family-ratio">0/0</strong>
+          <small id="habit-family-week">0% diselesaikan berdua</small>
         </article>
       </section>
 
-      <div class="habit-columns">
-        <section class="panel habit-panel">
-          <div class="section-heading">
-            <div><p class="eyebrow">TARGET PRIBADI</p><h2>Kebiasaan saya</h2><p class="section-hint">Hanya Anda yang dapat menandai dan mengubah kebiasaan sendiri.</p></div>
+      <section class="panel habit-week-panel" aria-labelledby="habit-own-title">
+        <div class="habit-week-section-heading">
+          <div>
+            <p class="eyebrow">TARGET PRIBADI</p>
+            <h2 id="habit-own-title">Saya</h2>
+            <p class="section-hint">Centang hari yang sudah dilakukan. Target bersama juga dihitung dalam progres pribadi Anda.</p>
           </div>
-          <p class="habit-order-hint">Geser handle atau gunakan tombol naik/turun untuk mengubah urutan.</p>
-          <div id="habit-own-list" class="habit-list"><p class="empty-state">Memuat kebiasaan...</p></div>
-
-          <details id="habit-create" class="habit-create">
-            <summary id="habit-form-title">＋ Tambah kebiasaan</summary>
-            <form id="habit-form" class="habit-form">
-              <input id="habit-id" type="hidden">
-              <label for="habit-name">Nama kebiasaan
-                <input id="habit-name" type="text" maxlength="80" required placeholder="Contoh: Membaca 10 halaman">
-              </label>
-              <label for="habit-description">Target atau keterangan (opsional)
-                <input id="habit-description" type="text" maxlength="300" placeholder="Contoh: membaca buku sebelum tidur">
-              </label>
-              <fieldset class="habit-scope-field">
-                <legend>Jenis kebiasaan</legend>
-                <div class="habit-scope-picker">
-                  <label class="habit-scope-option">
-                    <input type="radio" name="habit-scope" value="PERSONAL" checked>
-                    <span><strong>Pribadi</strong><small>Target milik saya sendiri</small></span>
-                  </label>
-                  <label class="habit-scope-option">
-                    <input type="radio" name="habit-scope" value="FAMILY">
-                    <span><strong>Bersama</strong><small>Satu target untuk Suami dan Istri</small></span>
-                  </label>
-                </div>
-              </fieldset>
-              <label for="habit-category">Kategori
-                <select id="habit-category">
-                  <option value="SPIRITUAL">Ibadah & spiritual</option>
-                  <option value="HEALTH">Kesehatan</option>
-                  <option value="GROWTH">Pengembangan diri</option>
-                  <option value="FAMILY">Keluarga</option>
-                  <option value="HOME">Rumah tangga</option>
-                  <option value="OTHER">Lainnya</option>
-                </select>
-              </label>
-              <fieldset class="habit-days">
-                <legend>Jadwal kebiasaan</legend>
-                <div class="weekday-picker">
-                  <label><input type="checkbox" name="habit-day" value="1" checked><span>Sen</span></label>
-                  <label><input type="checkbox" name="habit-day" value="2" checked><span>Sel</span></label>
-                  <label><input type="checkbox" name="habit-day" value="3" checked><span>Rab</span></label>
-                  <label><input type="checkbox" name="habit-day" value="4" checked><span>Kam</span></label>
-                  <label><input type="checkbox" name="habit-day" value="5" checked><span>Jum</span></label>
-                  <label><input type="checkbox" name="habit-day" value="6" checked><span>Sab</span></label>
-                  <label><input type="checkbox" name="habit-day" value="7" checked><span>Min</span></label>
-                </div>
-              </fieldset>
-              <label id="habit-visibility-wrap" for="habit-visibility">Siapa yang dapat melihat?
-                <select id="habit-visibility">
-                  <option value="PRIVATE">Pribadi — hanya saya</option>
-                  <option value="SHARED">Dibagikan kepada pasangan</option>
-                </select>
-              </label>
-              <div class="habit-form-actions">
-                <button id="habit-save" class="button button-primary" type="submit">Simpan kebiasaan</button>
-                <button id="habit-cancel-edit" class="button button-quiet" type="button" hidden>Batal edit</button>
-              </div>
-              <p class="habit-form-note">Untuk kebiasaan bersama, Suami dan Istri masing-masing menandai pencapaiannya. Untuk kebiasaan pribadi, pilih apakah hanya Anda yang melihat atau dibagikan untuk dipantau pasangan. Data arsip tetap tersimpan.</p>
-            </form>
-          </details>
-        </section>
-
-        <details class="panel habit-panel habit-shared-panel">
-          <summary class="habit-shared-summary">
-            <span><span class="eyebrow">SALING MENDUKUNG</span><strong id="habit-shared-heading">Kebiasaan pasangan</strong></span>
-            <small>Ketuk untuk melihat</small>
-          </summary>
-          <p class="habit-order-hint">Susun dengan ikon ≡ atau gunakan tombol ↑ ↓.</p>
-          <div id="habit-shared-list" class="habit-list"><p class="empty-state">Memuat kebiasaan pasangan...</p></div>
-          <div class="habit-support-note">Belum dicatat bukan berarti gagal. Gunakan progres ini untuk saling menyemangati, bukan membandingkan.</div>
-        </details>
-      </div>
-
-      <section class="panel habit-panel habit-family-panel">
-        <div class="section-heading">
-          <div><p class="eyebrow">KOMITMEN KELUARGA</p><h2>Kebiasaan bersama</h2><p class="section-hint">Satu target untuk keluarga. Suami dan Istri menandai pencapaiannya masing-masing.</p></div>
+          <span class="habit-section-caption">Bisa diubah oleh Anda</span>
         </div>
-        <p class="habit-order-hint">Susun dengan ikon ≡ atau gunakan tombol ↑ ↓.</p>
-          <div id="habit-family-list" class="habit-family-list"><p class="empty-state">Memuat target bersama...</p></div>
-        <div class="habit-support-note">Status Suami dan Istri dicatat terpisah. Target bersama baru dianggap tercapai oleh keluarga setelah keduanya menyelesaikannya.</div>
+        <p class="habit-order-hint">Mode urutan aktif: geser ikon ≡ atau gunakan tombol naik/turun.</p>
+        <div id="habit-own-head" class="habit-week-grid-head" aria-hidden="true"></div>
+        <div id="habit-own-list" class="habit-week-grid-list"><p class="empty-state">Memuat checklist mingguan...</p></div>
+
+        <details id="habit-create" class="habit-create">
+          <summary id="habit-form-title">＋ Tambah kebiasaan</summary>
+          <form id="habit-form" class="habit-form">
+            <input id="habit-id" type="hidden">
+            <label for="habit-name">Nama kebiasaan
+              <input id="habit-name" type="text" maxlength="80" required placeholder="Contoh: Membaca 10 halaman">
+            </label>
+            <label for="habit-description">Target atau keterangan (opsional)
+              <input id="habit-description" type="text" maxlength="300" placeholder="Contoh: membaca buku sebelum tidur">
+            </label>
+            <fieldset class="habit-scope-field">
+              <legend>Jenis kebiasaan</legend>
+              <div class="habit-scope-picker">
+                <label class="habit-scope-option">
+                  <input type="radio" name="habit-scope" value="PERSONAL" checked>
+                  <span><strong>Pribadi</strong><small>Target milik saya sendiri</small></span>
+                </label>
+                <label class="habit-scope-option">
+                  <input type="radio" name="habit-scope" value="FAMILY">
+                  <span><strong>Bersama</strong><small>Satu target untuk Suami dan Istri</small></span>
+                </label>
+              </div>
+            </fieldset>
+            <label for="habit-category">Kategori
+              <select id="habit-category">
+                <option value="SPIRITUAL">Ibadah & spiritual</option>
+                <option value="HEALTH">Kesehatan</option>
+                <option value="GROWTH">Pengembangan diri</option>
+                <option value="FAMILY">Keluarga</option>
+                <option value="HOME">Rumah tangga</option>
+                <option value="OTHER">Lainnya</option>
+              </select>
+            </label>
+            <fieldset class="habit-days">
+              <legend>Jadwal kebiasaan</legend>
+              <div class="weekday-picker">
+                <label><input type="checkbox" name="habit-day" value="1" checked><span>Sen</span></label>
+                <label><input type="checkbox" name="habit-day" value="2" checked><span>Sel</span></label>
+                <label><input type="checkbox" name="habit-day" value="3" checked><span>Rab</span></label>
+                <label><input type="checkbox" name="habit-day" value="4" checked><span>Kam</span></label>
+                <label><input type="checkbox" name="habit-day" value="5" checked><span>Jum</span></label>
+                <label><input type="checkbox" name="habit-day" value="6" checked><span>Sab</span></label>
+                <label><input type="checkbox" name="habit-day" value="7" checked><span>Min</span></label>
+              </div>
+            </fieldset>
+            <label id="habit-visibility-wrap" for="habit-visibility">Siapa yang dapat melihat?
+              <select id="habit-visibility">
+                <option value="PRIVATE">Pribadi — hanya saya</option>
+                <option value="SHARED">Dibagikan kepada pasangan</option>
+              </select>
+            </label>
+            <div class="habit-form-actions">
+              <button id="habit-save" class="button button-primary" type="submit">Simpan kebiasaan</button>
+              <button id="habit-cancel-edit" class="button button-quiet" type="button" hidden>Batal edit</button>
+            </div>
+            <p class="habit-form-note">Kebiasaan bersama memiliki centang terpisah untuk masing-masing pasangan. Riwayat sebelumnya tetap tersimpan.</p>
+          </form>
+        </details>
+      </section>
+
+      <section id="habit-partner-panel" class="panel habit-week-panel" aria-labelledby="habit-partner-title">
+        <div class="habit-week-section-heading">
+          <div>
+            <p class="eyebrow">SALING MENDUKUNG</p>
+            <h2 id="habit-partner-title">Pasangan</h2>
+            <p class="section-hint">Kebiasaan yang dibagikan pasangan. Status hanya dapat dilihat, bukan diubah.</p>
+          </div>
+          <span class="habit-section-caption">Hanya lihat</span>
+        </div>
+        <div id="habit-shared-head" class="habit-week-grid-head" aria-hidden="true"></div>
+        <div id="habit-shared-list" class="habit-week-grid-list"><p class="empty-state">Memuat checklist pasangan...</p></div>
+      </section>
+
+      <section class="panel habit-week-panel habit-family-panel" aria-labelledby="habit-family-title">
+        <div class="habit-week-section-heading">
+          <div>
+            <p class="eyebrow">KOMITMEN KELUARGA</p>
+            <h2 id="habit-family-title">Bersama</h2>
+            <p class="section-hint">Setiap pasangan menandai pencapaiannya sendiri pada hari yang sama.</p>
+          </div>
+          <span class="habit-section-caption">Centang masing-masing</span>
+        </div>
+        <p class="habit-order-hint">Mode urutan aktif: geser ikon ≡ atau gunakan tombol naik/turun.</p>
+        <div id="habit-family-head" class="habit-week-grid-head" aria-hidden="true"></div>
+        <div id="habit-family-list" class="habit-week-grid-list"><p class="empty-state">Memuat target bersama...</p></div>
+        <div class="habit-support-note">Status Suami dan Istri disimpan terpisah. Riwayat pencapaian keduanya tetap utuh meskipun target diedit atau diarsipkan.</div>
       </section>
     </main>
 
@@ -457,6 +473,6 @@
   </div>
 
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261218-ux3"></script>
+  <script src="./assets/app.js?v=20261218-loop1"></script>
 </body>
 </html>
