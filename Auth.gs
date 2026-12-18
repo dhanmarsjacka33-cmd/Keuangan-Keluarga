@@ -105,6 +105,7 @@ function rpc(method, payload) {
     switch (action) {
       case 'getBootstrapData': return getBootstrapData();
       case 'createReceivableSale': return createReceivableSale(safePayload);
+      case 'createCustomer': return createCustomer(safePayload);
       case 'recordReceivablePayment': return recordReceivablePayment(safePayload);
       case 'createTransaction': return createTransaction(safePayload);
       case 'createSavingGoal': return createSavingGoal(safePayload);
