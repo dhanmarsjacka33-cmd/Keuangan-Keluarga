@@ -481,3 +481,39 @@ footer { margin-top: 23px; padding-top: 13px; border-top: 1px solid var(--line);
   .connection-banner { flex-wrap: wrap; }
   #backend-link { width: 100%; }
 }
+
+
+/* Modal Dagang: piutang and payment collection */
+.receivables-panel { padding: 18px; }
+.receivable-create { padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: #fafcfb; }
+.receivable-create summary, .receivable-payment summary { color: var(--green); font-size: .75rem; font-weight: 850; cursor: pointer; }
+.receivable-form { display: grid; gap: 10px; padding-top: 12px; }
+.receivable-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.receivable-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 2px 10px; color: var(--muted); font-size: .74rem; }
+.receivable-summary strong { color: var(--ink); font-size: 1rem; }
+.receivable-list { display: grid; gap: 9px; }
+.receivable-card { padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+.receivable-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 9px; }
+.receivable-card-top strong { display: block; font-size: .8rem; overflow-wrap: anywhere; }
+.receivable-card-top small, .receivable-description { display: block; margin: 4px 0 0; color: var(--muted); font-size: .66rem; line-height: 1.45; overflow-wrap: anywhere; }
+.receivable-status { flex: 0 0 auto; padding: 4px 7px; border-radius: 7px; font-size: .58rem; font-weight: 900; letter-spacing: .02em; }
+.receivable-status.is-unpaid { background: #fff0e9; color: #a95d39; }
+.receivable-status.is-partial { background: #fff6dc; color: #896a1d; }
+.receivable-status.is-paid { background: #e6f4eb; color: #24754f; }
+.receivable-amount-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 7px; padding: 11px 0 4px; }
+.receivable-amount-grid small { display: block; color: var(--muted); font-size: .61rem; line-height: 1.35; }
+.receivable-amount-grid b { display: block; margin-top: 4px; font-size: .72rem; overflow-wrap: anywhere; }
+.receivable-amount-grid .receivable-outstanding { color: #a95d39; }
+.receivable-actions { display: flex; margin-top: 9px; }
+.whatsapp-reminder { min-height: 36px; padding: 8px 11px; text-decoration: none; font-size: .69rem; }
+.receivable-payment { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
+.receivable-payment-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 10px; }
+.receivable-payment-form label { min-width: 0; }
+.receivable-payment-form input, .receivable-payment-form select { min-height: 40px; font-size: .74rem; }
+.receivable-payment-form button { grid-column: 1 / -1; min-height: 39px; }
+@media (max-width: 560px) {
+  .receivables-panel { padding: 14px; }
+  .receivable-form-row { grid-template-columns: 1fr; }
+  .receivable-payment-form { grid-template-columns: 1fr; }
+  .receivable-payment-form button { grid-column: auto; }
+}
