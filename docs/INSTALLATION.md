@@ -7,7 +7,7 @@ Aplikasi memakai GitHub Pages sebagai frontend, Google Apps Script (GAS) sebagai
 1. Buka project Apps Script yang sudah terhubung dengan database keluarga.
 2. Pastikan file berikut ada di project GAS: seluruh file `.gs`, file HTML **`RpcBridge.html`** (nama file di editor Apps Script: `RpcBridge`), dan `appsscript.json`. File `Bridge.html` lama tidak dipakai oleh versi ini.
 3. Periksa bahwa `Auth.gs` menjalankan `HtmlService.createTemplateFromFile('RpcBridge')`. Nama file HTML harus sama persis dengan nama template tersebut.
-4. Pastikan tabel `USERS` berisi akun keluarga aktif dengan email yang benar. Simpan file backend terbaru, lalu jalankan `initializeFamilyPasswords()` satu kali dari editor Apps Script menggunakan akun admin/deployer. Fungsi ini hanya mengisi hash kata sandi awal untuk akun aktif yang belum memiliki kata sandi; kata sandi asli tidak disimpan.
+4. Pastikan tabel `USERS` berisi akun keluarga aktif dengan email yang benar. Di **Project Settings > Script Properties**, tambahkan `KK_INITIAL_PASSWORD` dengan nilai kata sandi awal yang disepakati. Simpan file backend terbaru, lalu jalankan `initializeFamilyPasswords()` satu kali dari editor Apps Script menggunakan akun admin/deployer. Fungsi ini hanya mengisi hash kata sandi awal untuk akun aktif yang belum memiliki kata sandi; kata sandi asli tidak disimpan. Setelah berhasil, hapus Script Property `KK_INITIAL_PASSWORD`.
 5. Pastikan `appsscript.json` memiliki pengaturan berikut:
    - `webapp.executeAs`: `USER_DEPLOYING`
    - `webapp.access`: `ANYONE_ANONYMOUS`
@@ -18,7 +18,7 @@ Aplikasi memakai GitHub Pages sebagai frontend, Google Apps Script (GAS) sebagai
 ### Catatan autentikasi
 
 - Pengguna masuk memakai email anggota keluarga yang sudah aktif di tabel `USERS` dan kata sandi.
-- Kata sandi awal untuk akun yang baru disiapkan adalah `123456`. Pengguna wajib menggantinya saat login pertama kali dengan kata sandi minimal 8 karakter.
+- Kata sandi awal diambil dari Script Property `KK_INITIAL_PASSWORD`. Pengguna wajib menggantinya saat login pertama kali dengan kata sandi minimal 8 karakter.
 - Backend hanya menyimpan hash kata sandi dengan salt; kata sandi asli tidak disimpan.
 - Setelah login, aplikasi menyimpan sesi selama 30 hari pada browser/perangkat tersebut.
 - Pengguna tidak perlu keluar dari akun Google Chrome atau mengganti akun Google. Login aplikasi tidak lagi memakai Google Sign-In atau kode OTP email.
