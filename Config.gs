@@ -25,6 +25,7 @@ function getCurrentUser_() {
   }
   return {
     email: String(KK_REQUEST_USER.email),
+    displayName: String(KK_REQUEST_USER.displayName || KK_REQUEST_USER.email),
     isAdmin: Boolean(KK_REQUEST_USER.isAdmin)
   };
 }
