@@ -1302,6 +1302,7 @@
   });
 
   byId('habit-add-open').addEventListener('click', function () {
+    resetHabitForm();
     setHabitScope(activeHabitTab === 'family' ? 'FAMILY' : 'PERSONAL');
     updateHabitScopeFields();
     byId('habit-create').open = true;
