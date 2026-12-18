@@ -24,7 +24,7 @@
   var editingTransactionId = '';
   var requestAttempts = {};
   var preferences = readPreferences();
-  var AUTH_SESSION_KEY = 'kk_app_session_v1';
+  var AUTH_SESSION_KEY = 'kk_app_session_v2';
   var authToken = readAuthToken();
   var pendingLoginEmail = '';
 
