@@ -20,7 +20,7 @@ Kas Keluarga = saldo Dompet Suami + saldo Dompet Istri + seluruh saldo Tabungan 
 Target tabungan bukan saldo tambahan. Memindahkan uang ke tabungan adalah transfer internal, bukan pengeluaran.
 
 ## Modal dagang
-Pada tahap awal, Modal Dagang adalah kelompok saldo yang dialokasikan untuk usaha. Omzet tidak sama dengan laba. Persediaan, utang, piutang, dan laporan laba rugi perlu modul terpisah.
+Modal Dagang adalah kelompok saldo yang dialokasikan untuk usaha. Omzet tidak sama dengan laba. Pencatatan piutang penjualan tersedia pada modul Piutang Modal Dagang. Persediaan dan laporan laba rugi masih memerlukan modul terpisah.
 
 ## Piutang Modal Dagang
 - Penjualan kredit disimpan sebagai piutang dan **tidak** menambah pemasukan, saldo Modal Dagang, atau saldo kas pada saat penjualan.
