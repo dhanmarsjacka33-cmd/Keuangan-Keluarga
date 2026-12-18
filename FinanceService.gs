@@ -19,7 +19,8 @@ function getBootstrapData() {
     accounts:accounts.map(a=>({id:a.account_id,type:a.account_type,name:a.account_name,goalId:a.goal_id||'',balance:dashboard.accountBalances[a.account_id]||0})),
     categories:categories.map(c=>({id:c.category_id,type:c.category_type,name:c.category_name})),
     savingGoals:goals.map(g=>({id:g.goal_id,name:g.goal_name,targetAmount:Number(g.target_amount||0),targetDate:formatDate_(g.target_date),accountId:g.account_id,balance:dashboard.accountBalances[g.account_id]||0})),
-    recentTransactions:recent
+    recentTransactions:recent,
+    receivables:getReceivables()
   };
 }
 
@@ -99,7 +100,8 @@ function getTransactionHistory(filters) {
       description:String(r.description||''),createdBy:String(r.created_by||''),
       createdByName:userNames[String(r.created_by||'').toLowerCase()]||String(r.created_by||''),
       createdAt:formatDateTime_(r.created_at),reversalOf,
-      isCancelled,isReversal,canModify:!isCancelled&&!isReversal&&['INCOME','EXPENSE','TRANSFER'].includes(String(r.transaction_type))
+      receivableId:String(r.receivable_id||''),
+      isCancelled,isReversal,canModify:!isCancelled&&!isReversal&&!String(r.receivable_id||'')&&['INCOME','EXPENSE','TRANSFER'].includes(String(r.transaction_type))
     };
   });
 
@@ -181,7 +183,8 @@ function createTransactionRecord_(normalized,user,requestId) {
     created_at:new Date(),
     reversal_of:'',
     status:'POSTED',
-    request_id:requestId||''
+    request_id:requestId||'',
+    receivable_id:''
   };
 }
 
@@ -318,7 +321,8 @@ function buildReversalRecord_(original,user,requestId,reason) {
     created_at:new Date(),
     reversal_of:String(original.transaction_id),
     status:'POSTED',
-    request_id:requestId||''
+    request_id:requestId||'',
+    receivable_id:String(original.receivable_id||'')
   };
 }
 
