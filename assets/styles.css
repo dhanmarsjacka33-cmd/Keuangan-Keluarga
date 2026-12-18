@@ -497,6 +497,12 @@ footer { margin-top: 23px; padding-top: 13px; border-top: 1px solid var(--line);
 .customer-database[open] > summary { margin-bottom: 10px; }
 .customer-card { background: #fff; }
 .customer-card .receivable-amount-grid { margin-top: 10px; }
+.customer-history { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.customer-history summary { color: var(--green); font-size: .67rem; font-weight: 850; cursor: pointer; }
+.customer-history-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px 8px; padding: 8px 0; border-bottom: 1px solid #edf1ee; font-size: .64rem; }
+.customer-history-row span { color: var(--ink); overflow-wrap: anywhere; }
+.customer-history-row b { color: var(--ink); }
+.customer-history-row small { grid-column: 1 / -1; color: var(--muted); font-size: .59rem; }
 .receivable-card { padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
 .receivable-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 9px; }
 .receivable-card-top strong { display: block; font-size: .8rem; overflow-wrap: anywhere; }
