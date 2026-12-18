@@ -22,5 +22,13 @@ Target tabungan bukan saldo tambahan. Memindahkan uang ke tabungan adalah transf
 ## Modal dagang
 Pada tahap awal, Modal Dagang adalah kelompok saldo yang dialokasikan untuk usaha. Omzet tidak sama dengan laba. Persediaan, utang, piutang, dan laporan laba rugi perlu modul terpisah.
 
+## Piutang Modal Dagang
+- Penjualan kredit disimpan sebagai piutang dan **tidak** menambah pemasukan, saldo Modal Dagang, atau saldo kas pada saat penjualan.
+- Setiap pembayaran piutang dicatat sebagai transaksi pemasukan pada tanggal uang diterima dan menambah akun penerima yang dipilih.
+- Pembayaran sebagian mengurangi sisa piutang. Pemasukan hanya sebesar uang yang benar-benar diterima; pelunasan tidak menghitung ulang nilai penjualan.
+- Nomor WhatsApp pelanggan disimpan bersama data piutang untuk membuka pengingat penagihan melalui WhatsApp.
+- Kolom `receivable_id` pada TRANSACTIONS menghubungkan penerimaan pembayaran dan catatan pembaliknya dengan piutang. Migrasi kolom bersifat tambahan; baris transaksi lama tidak dihapus atau ditulis ulang.
+- Piutang yang sudah lunas tetap tersimpan sebagai riwayat.
+
 ## Keamanan dan koreksi
 Akses diverifikasi di server berdasarkan email Google yang diizinkan. Transaksi dicatat dengan identitas pencatat. Koreksi/pembatalan transaksi dari UI belum tersedia; jangan menghapus baris transaksi secara manual.
