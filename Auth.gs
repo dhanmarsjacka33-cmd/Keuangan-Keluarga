@@ -134,6 +134,7 @@ function rpc(method, payload) {
   try {
     switch (action) {
       case 'getBootstrapData': return getBootstrapData();
+      case 'getReceivableBootstrapData': return getReceivableBootstrapData();
       case 'createReceivableSale': return createReceivableSale(safePayload);
       case 'createCustomer': return createCustomer(safePayload);
       case 'recordReceivablePayment': return recordReceivablePayment(safePayload);
