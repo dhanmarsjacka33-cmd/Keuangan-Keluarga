@@ -28,6 +28,7 @@ Backend piutang berada di `Receivables.gs`. Skema database menambahkan tabel `RE
 - `Database.gs` — pembuatan tabel dan helper database.
 - `Auth.gs` — halaman bridge, RPC allowlist, dan profil pengguna.
 - `FinanceService.gs` — transaksi, saldo, transfer, tujuan tabungan, riwayat, koreksi, dan pembatalan.
+- `Receivables.gs` — pencatatan penjualan kredit, daftar piutang, dan penerimaan pembayaran.
 - `HabitService.gs` — target kebiasaan, pencatatan harian, visibilitas pasangan, statistik 7 hari, dan arsip.
 - `docs/` — aturan bisnis dan panduan instalasi.
 - `TESTING.md` — skenario uji sebelum dipakai dengan data sebenarnya.
