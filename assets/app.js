@@ -937,6 +937,29 @@
     setMessage('habit-message', 'Tandai pencapaian langsung pada kolom hari yang sesuai. Hari mendatang belum bisa dicentang.', false);
   }
 
+  function validateWeeklyHabitResponse(result) {
+    if (!result || !result.weekStart || !Array.isArray(result.weekDates) || result.weekDates.length !== 7) {
+      throw new Error('BACKEND_HABIT_WEEKLY_REQUIRED: Backend Habit belum diperbarui. Pasang HabitService.gs versi weekly checklist di Google Apps Script, lalu deploy versi baru.');
+    }
+    var allHabits = [].concat(result.ownHabits || [], result.sharedHabits || [], result.familyHabits || []);
+    var dates = result.weekDates;
+    var invalidPersonal = (result.ownHabits || []).concat(result.sharedHabits || []).some(function (habit) {
+      return !habit.completions || dates.some(function (dateValue) {
+        return typeof habit.completions[dateValue] !== 'boolean';
+      });
+    });
+    var invalidFamily = (result.familyHabits || []).some(function (habit) {
+      return !habit.completions || dates.some(function (dateValue) {
+        var day = habit.completions[dateValue];
+        return !day || typeof day.mine !== 'boolean' || typeof day.partner !== 'boolean';
+      });
+    });
+    if (invalidPersonal || invalidFamily) {
+      throw new Error('BACKEND_HABIT_WEEKLY_REQUIRED: Format riwayat mingguan belum tersedia di backend. Perbarui HabitService.gs dan deploy ulang GAS.');
+    }
+    return result;
+  }
+
   function loadHabitData(options) {
     if (!data) return Promise.resolve();
     var silent = Boolean(options && options.silent);
@@ -953,7 +976,7 @@
     if (anchorDate < requestedWeekStart || anchorDate > weekEnd) anchorDate = requestedWeekStart;
 
     habitRequest = rpc('getHabitData', { date: anchorDate, weekStart: requestedWeekStart }).then(function (result) {
-      if (requestVersion === habitRequestVersion) renderHabitData(result);
+      if (requestVersion === habitRequestVersion) renderHabitData(validateWeeklyHabitResponse(result));
     }).catch(function (error) {
       if (requestVersion !== habitRequestVersion || silent) return;
       setMessage('habit-message', error.message || 'Data Habit belum berhasil dimuat.', true);
