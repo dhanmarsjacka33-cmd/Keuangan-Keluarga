@@ -390,6 +390,42 @@
     byId('history-list').innerHTML = html || '<p class="empty-state history-empty">Tidak ada transaksi yang cocok dengan filter ini.</p>';
   }
 
+  function renderReceivables(items) {
+    var rows = Array.isArray(items) ? items : [];
+    var total = rows.reduce(function (sum, item) { return sum + Number(item.outstanding || 0); }, 0);
+    byId('receivable-total').textContent = money(total);
+    var accounts = (data && data.accounts || []).filter(function (account) { return account.type !== 'SAVINGS' || true; });
+    var accountOptions = accounts.map(function (account) {
+      return '<option value="' + escapeHtml(account.id) + '">' + escapeHtml(account.name) + '</option>';
+    }).join('');
+    byId('receivable-list').innerHTML = rows.map(function (item) {
+      var statusLabel = item.status === 'LUNAS' ? 'LUNAS' : (item.status === 'PARTIAL' ? 'DIBAYAR SEBAGIAN' : 'BELUM LUNAS');
+      var statusClass = item.status === 'LUNAS' ? 'is-paid' : (item.status === 'PARTIAL' ? 'is-partial' : 'is-unpaid');
+      var message = 'Assalamu’alaikum ' + item.customerName + ', izin mengingatkan pembayaran penjualan ' +
+        (item.description || 'Modal Dagang') + '. Sisa tagihan saat ini ' + money(item.outstanding) +
+        '. Mohon kabari jika sudah melakukan pembayaran. Terima kasih.';
+      var whatsappUrl = 'https://wa.me/' + encodeURIComponent(item.whatsapp) + '?text=' + encodeURIComponent(message);
+      var paymentForm = item.outstanding > 0
+        ? '<details class="receivable-payment"><summary>＋ Catat pembayaran</summary><form data-receivable-payment="' + escapeHtml(item.id) +
+          '" class="receivable-payment-form"><label>Nominal diterima (Rp)<input name="amount" type="number" min="1" max="' + item.outstanding +
+          '" step="1" inputmode="numeric" required placeholder="Maks. ' + item.outstanding + '"></label>' +
+          '<label>Uang diterima ke<select name="accountId" required>' + accountOptions + '</select></label>' +
+          '<button class="button button-secondary" type="submit">Simpan pembayaran</button></form></details>'
+        : '';
+      return '<article class="receivable-card"><div class="receivable-card-top"><div><strong>' +
+        escapeHtml(item.customerName) + '</strong><small>' + escapeHtml(item.date) + ' · ' +
+        escapeHtml(item.whatsapp) + '</small></div><span class="receivable-status ' + statusClass + '">' + statusLabel + '</span></div>' +
+        (item.description ? '<p class="receivable-description">' + escapeHtml(item.description) + '</p>' : '') +
+        '<div class="receivable-amount-grid"><div><small>Total penjualan</small><b>' + money(item.originalAmount) +
+        '</b></div><div><small>Sudah dibayar</small><b>' + money(item.paidAmount) +
+        '</b></div><div><small>Sisa piutang</small><b class="receivable-outstanding">' + money(item.outstanding) +
+        '</b></div></div>' +
+        (item.outstanding > 0 ? '<div class="receivable-actions"><a class="button button-secondary whatsapp-reminder" href="' +
+          whatsappUrl + '" target="_blank" rel="noopener">Ingatkan via WhatsApp</a></div>' + paymentForm : '') +
+        '</article>';
+    }).join('') || '<p class="empty-state">Belum ada penjualan yang tercatat sebagai piutang.</p>';
+  }
+
   function getHistoryFilters() {
     return {
       search: byId('history-search').value.trim(),
@@ -501,6 +537,8 @@
     if (byId('type').value === 'TRANSFER' && byId('from').value === byId('to').value) {
       selectDifferentDestination();
     }
+
+    renderReceivables(data.receivables || []);
 
     populateHistoryFilters();
 
@@ -1192,6 +1230,70 @@
       byId('save-label').textContent = editingTransactionId ? 'Simpan koreksi' : 'Catat transaksi';
       setTransactionFormBusy(false);
       setMessage('tx-message', error.message || 'Transaksi belum berhasil disimpan.', true);
+    });
+  });
+
+  byId('receivable-date').value = todayString();
+  byId('receivable-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!data) return;
+    var payload = {
+      customerName: byId('receivable-customer').value.trim(),
+      whatsapp: byId('receivable-whatsapp').value.trim(),
+      amount: Number(byId('receivable-amount').value),
+      date: byId('receivable-date').value || todayString(),
+      description: byId('receivable-description').value.trim()
+    };
+    if (!Number.isSafeInteger(payload.amount) || payload.amount <= 0) {
+      setMessage('receivable-message', 'Masukkan nominal penjualan yang valid.', true);
+      return;
+    }
+    payload.requestId = requestIdFor('receivable-create', payload);
+    var button = byId('receivable-save');
+    button.disabled = true;
+    button.textContent = 'Menyimpan...';
+    setMessage('receivable-message', '', false);
+    rpc('createReceivableSale', payload).then(function () {
+      clearRequestId('receivable-create');
+      byId('receivable-form').reset();
+      byId('receivable-date').value = todayString();
+      return loadDashboard({ silent: true });
+    }).then(function () {
+      setMessage('receivable-message', '✓ Piutang tersimpan. Belum ada pemasukan atau perubahan saldo kas.', false);
+    }).catch(function (error) {
+      setMessage('receivable-message', error.message || 'Piutang belum berhasil disimpan.', true);
+    }).finally(function () {
+      button.disabled = false;
+      button.textContent = 'Simpan piutang';
+    });
+  });
+
+  byId('receivable-list').addEventListener('submit', function (event) {
+    var form = event.target.closest('form[data-receivable-payment]');
+    if (!form) return;
+    event.preventDefault();
+    var receivableId = form.getAttribute('data-receivable-payment');
+    var amount = Number(form.querySelector('[name="amount"]').value);
+    var accountId = form.querySelector('[name="accountId"]').value;
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !accountId) {
+      window.alert('Periksa nominal dan akun penerima pembayaran.');
+      return;
+    }
+    var payload = { receivableId: receivableId, amount: amount, accountId: accountId, date: todayString() };
+    var actionKey = 'receivable-payment:' + receivableId;
+    payload.requestId = requestIdFor(actionKey, payload);
+    var button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = 'Menyimpan...';
+    rpc('recordReceivablePayment', payload).then(function () {
+      clearRequestId(actionKey);
+      return loadDashboard({ silent: true });
+    }).then(function () {
+      setMessage('receivable-message', '✓ Pembayaran dicatat sebagai pemasukan dan saldo akun penerima bertambah.', false);
+    }).catch(function (error) {
+      button.disabled = false;
+      button.textContent = 'Simpan pembayaran';
+      setMessage('receivable-message', error.message || 'Pembayaran belum berhasil disimpan.', true);
     });
   });
 
