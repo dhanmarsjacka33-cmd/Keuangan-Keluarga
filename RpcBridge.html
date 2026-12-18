@@ -21,39 +21,49 @@
     'setHabitCompletion', 'archiveHabit'
   ];
 
-  function sendToFrontend(origin, message) {
-    window.top.postMessage(Object.assign({
+  // Remember the exact frontend window that sent HELLO. Apps Script may add
+  // wrapper frames, so do not assume window.top is the frontend in every browser.
+  var frontendWindow = null;
+  var frontendOrigin = '';
+
+  function sendToFrontend(targetWindow, origin, message) {
+    if (!targetWindow || allowedOrigins.indexOf(origin) === -1) return;
+    targetWindow.postMessage(Object.assign({
       namespace: namespace,
       nonce: expectedNonce
     }, message), origin);
   }
 
-  function announceReady() {
-    allowedOrigins.forEach(function (origin) {
-      sendToFrontend(origin, { type: 'READY', protocol: 3 });
-    });
-  }
-
   window.addEventListener('message', function (event) {
-    if (event.source !== window.top) return;
+    // Accept messages only from the configured GitHub Pages origin and only
+    // when they carry this iframe instance's unpredictable nonce.
     if (allowedOrigins.indexOf(event.origin) === -1) return;
 
     var message = event.data;
     if (!message || message.namespace !== namespace ||
-        message.nonce !== expectedNonce) return;
+        message.nonce !== expectedNonce || !event.source) return;
 
     if (message.type === 'HELLO') {
-      sendToFrontend(event.origin, { type: 'READY', protocol: 3 });
+      frontendWindow = event.source;
+      frontendOrigin = event.origin;
+      sendToFrontend(frontendWindow, frontendOrigin, {
+        type: 'READY',
+        protocol: 3
+      });
       return;
     }
-    if (message.type !== 'REQUEST') return;
+
+    // Bind every RPC request to the same window that completed the handshake.
+    if (message.type !== 'REQUEST' ||
+        event.source !== frontendWindow ||
+        event.origin !== frontendOrigin) return;
 
     var requestId = typeof message.id === 'string' ? message.id.slice(0, 100) : '';
     var method = String(message.method || '');
     if (!requestId) return;
 
     function sendResponse(ok, result) {
-      sendToFrontend(event.origin, {
+      sendToFrontend(frontendWindow, frontendOrigin, {
         type: 'RESPONSE',
         id: requestId,
         ok: ok,
@@ -75,14 +85,6 @@
         sendResponse(false, error && error.message ? error.message : String(error));
       })
       .rpc(method, message.payload || {});
-  });
-
-  // Apps Script HTML Service nests sandboxed frames. Talk directly to the top-level
-  // GitHub Pages window so the handshake does not stop at Google's wrapper frame.
-  announceReady();
-  window.addEventListener('load', announceReady);
-  [250, 750, 1500, 3000].forEach(function (delay) {
-    window.setTimeout(announceReady, delay);
   });
 })();
 </script>
