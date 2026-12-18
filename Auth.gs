@@ -36,12 +36,16 @@ function doGet(e) {
 
 /**
  * Run once from the Apps Script editor as the administrator:
- * initializeFamilyPasswords()
- * The requested initial password is 123456. Only salted hashes are stored.
+ * Set Script Property KK_INITIAL_PASSWORD in Apps Script Project Settings,
+ * then run initializeFamilyPasswords() once as the administrator.
+ * Only salted password hashes are stored; the property can be deleted afterward.
  */
 function initializeFamilyPasswords() {
   requireAdminEditorAccess_();
-  const password = '123456';
+  const password = String(PropertiesService.getScriptProperties().getProperty('KK_INITIAL_PASSWORD') || '');
+  if (password.length < 6 || password.length > 128) {
+    throw new Error('Atur Script Property KK_INITIAL_PASSWORD (6-128 karakter) sebelum menjalankan inisialisasi.');
+  }
   const sheet = getTableSheet_('USERS');
   const width = sheet.getLastColumn();
   const headers = sheet.getRange(1, 1, 1, width).getValues()[0].map(String);
