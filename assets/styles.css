@@ -1751,3 +1751,11 @@ footer { color: #718278; }
   .habit-navigation-row { align-items:stretch; flex-direction:column; }
   .habit-add-button { align-self:flex-end; min-width:100px; }
 }
+
+
+/* Keep the weekly progress percentages readable without enlarging the cards. */
+@media (max-width:560px) {
+  .habit-summary-chip > span { font-size:.67rem; }
+  .habit-summary-chip > strong { font-size:1.12rem; }
+  .habit-summary-chip > small { font-size:.59rem; }
+}
