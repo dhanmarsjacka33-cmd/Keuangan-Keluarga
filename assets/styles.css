@@ -1759,3 +1759,12 @@ footer { color: #718278; }
   .habit-summary-chip > strong { font-size:1.12rem; }
   .habit-summary-chip > small { font-size:.59rem; }
 }
+
+
+/* Keep habit names and category labels comfortably readable. */
+.habit-week-name-copy strong { font-size:.82rem; line-height:1.35; }
+.habit-week-name-copy small { font-size:.68rem; }
+@media (max-width:560px) {
+  .habit-week-name-copy strong { font-size:.82rem; }
+  .habit-week-name-copy small { font-size:.66rem; }
+}
