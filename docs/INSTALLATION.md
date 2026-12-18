@@ -7,21 +7,21 @@ Aplikasi memakai GitHub Pages sebagai frontend, Google Apps Script (GAS) sebagai
 1. Buka project Apps Script yang sudah terhubung dengan database keluarga.
 2. Pastikan file berikut ada di project GAS: seluruh file `.gs`, file HTML **`RpcBridge.html`** (nama file di editor Apps Script: `RpcBridge`), dan `appsscript.json`. File `Bridge.html` lama tidak dipakai oleh versi ini.
 3. Periksa bahwa `Auth.gs` menjalankan `HtmlService.createTemplateFromFile('RpcBridge')`. Nama file HTML harus sama persis dengan nama template tersebut.
-4. Jalankan `authorizeEmailLogin()` satu kali dari editor Apps Script menggunakan akun admin/deployer. Setujui izin pengiriman email ketika diminta. Fungsi ini hanya mengotorisasi layanan email; akun pengguna yang boleh masuk tetap dibatasi oleh daftar anggota aktif pada tabel `USERS`.
+4. Pastikan tabel `USERS` berisi akun keluarga aktif dengan email yang benar. Simpan file backend terbaru, lalu jalankan `initializeFamilyPasswords('123456')` satu kali dari editor Apps Script menggunakan akun admin/deployer. Fungsi ini hanya mengisi hash kata sandi awal untuk akun aktif yang belum memiliki kata sandi; kata sandi asli tidak disimpan.
 5. Pastikan `appsscript.json` memiliki pengaturan berikut:
    - `webapp.executeAs`: `USER_DEPLOYING`
    - `webapp.access`: `ANYONE_ANONYMOUS`
-   - OAuth scope `https://www.googleapis.com/auth/script.send_mail` dan `https://www.googleapis.com/auth/spreadsheets`.
+   - OAuth scope `https://www.googleapis.com/auth/spreadsheets`.
 6. Buka **Deploy > Manage deployments**, edit deployment Web App yang digunakan, pilih **Execute as: Me** dan **Who has access: Anyone**, lalu pilih **New version** dan deploy. Pastikan URL `/exec` tetap sama seperti yang dipakai frontend.
 7. Setelah mengubah file backend, selalu terbitkan versi deployment baru. Menyimpan file di editor saja tidak memperbarui deployment aktif.
 
 ### Catatan autentikasi
 
-- Pengguna masuk memakai email anggota keluarga yang sudah aktif di tabel `USERS`.
-- GAS mengirim kode verifikasi 6 digit melalui email. Kode berlaku 10 menit dan hanya dapat dipakai sekali.
-- Setelah kode benar, aplikasi menyimpan sesi selama 30 hari pada browser/perangkat tersebut.
-- Pengguna tidak perlu keluar dari akun Google Chrome atau mengganti akun Google.
-- Bila email kode tidak diterima, periksa Kotak Masuk dan Spam serta pastikan email sama persis dengan yang terdaftar.
+- Pengguna masuk memakai email anggota keluarga yang sudah aktif di tabel `USERS` dan kata sandi.
+- Kata sandi awal untuk akun yang baru disiapkan adalah `123456`. Pengguna wajib menggantinya saat login pertama kali dengan kata sandi minimal 8 karakter.
+- Backend hanya menyimpan hash kata sandi dengan salt; kata sandi asli tidak disimpan.
+- Setelah login, aplikasi menyimpan sesi selama 30 hari pada browser/perangkat tersebut.
+- Pengguna tidak perlu keluar dari akun Google Chrome atau mengganti akun Google. Login aplikasi tidak lagi memakai Google Sign-In atau kode OTP email.
 
 ## B. Frontend GitHub Pages
 
@@ -37,7 +37,7 @@ Aplikasi memakai GitHub Pages sebagai frontend, Google Apps Script (GAS) sebagai
 1. Buka halaman GitHub Pages dan muat ulang penuh setelah deployment Pages berhasil.
 2. Banner koneksi harus berubah menjadi **Terhubung ke backend** sebelum permintaan login dikirim.
 3. Jika muncul pesan **Jembatan GAS belum mengirim sinyal siap**, periksa bahwa file HTML bernama `RpcBridge` ada di project GAS dan versi Web App terbaru sudah dideploy. File yang dipanggil `Auth.gs` adalah `RpcBridge`, bukan `Bridge`.
-4. Tes email OTP dilakukan setelah koneksi bridge berstatus siap. Jangan mengulang permintaan OTP saat bridge belum siap.
+4. Setelah koneksi bridge berstatus siap, masuk menggunakan email dan kata sandi akun keluarga.
 
 ## D. Sinkronisasi menggunakan clasp (opsional)
 
