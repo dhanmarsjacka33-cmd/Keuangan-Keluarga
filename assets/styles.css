@@ -531,3 +531,62 @@ html.kk-session-pending #app-shell { display: block !important; }
   .receivable-payment-form { grid-template-columns: 1fr; }
   .receivable-payment-form button { grid-column: auto; }
 }
+
+
+/* Pro UX refinement: clearer hierarchy, compact habit rows, accessible controls */
+:where(button, a, input, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid rgba(44, 133, 94, .32);
+  outline-offset: 2px;
+}
+.panel, .habit-summary-card, .metric-card, .account-card, .receivable-card,
+.history-entry, .goal-item, .login-card {
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+.habit-panel, .habit-family-panel { border-radius: 16px; }
+.habit-row, .family-habit-row { min-height: 54px; }
+.habit-row-copy strong, .family-habit-copy strong { font-size: .8rem; letter-spacing: -.01em; }
+.habit-row-copy small, .family-habit-copy small { font-size: .61rem; }
+.habit-checkbox, .family-check-item input {
+  width: 22px; height: 22px; accent-color: #247b58;
+}
+.habit-row.is-complete .habit-checkbox { accent-color: #24845e; }
+.habit-row-tools, .family-row-tools { gap: 5px; }
+.habit-reorder-handle {
+  min-width: 32px; min-height: 34px; border-radius: 9px;
+  color: #356b53; background: #f2f7f3; border-color: #dce9df;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  cursor: grab;
+}
+.habit-reorder-handle:active { background: #e5f1e8; cursor: grabbing; }
+.habit-order-moves button {
+  min-width: 30px; min-height: 34px; border-radius: 9px;
+  background: #fff; font-size: .8rem;
+}
+.habit-row-actions .habit-mini-action, .family-row-actions .habit-mini-action {
+  min-height: 31px; padding: 5px 9px; border-radius: 9px;
+}
+.habit-row.is-dragging, .family-habit-row.is-dragging {
+  position: relative; z-index: 2; opacity: .72;
+  border: 1px dashed #4d9870; border-radius: 10px;
+  background: #f1f8f3; box-shadow: 0 8px 18px rgba(21,61,53,.1);
+}
+.habit-summary-card { border-radius: 14px; }
+.habit-summary-top strong { letter-spacing: -.015em; }
+.habit-hero { border-radius: 17px; }
+.habit-create, .habit-shared-panel { scroll-margin-top: 14px; }
+@media (max-width: 560px) {
+  .habit-row { gap: 7px; padding: 10px 0; }
+  .habit-checkline { grid-template-columns: 24px minmax(0,1fr); gap: 8px; }
+  .habit-row-tools { gap: 4px; }
+  .habit-reorder-handle { min-width: 30px; min-height: 33px; }
+  .habit-order-moves button { min-width: 28px; min-height: 33px; }
+  .habit-row-actions .habit-mini-action { min-height: 30px; padding-inline: 7px; }
+  .family-checks { flex-wrap: wrap; }
+  .family-check-item { min-height: 32px; }
+}
+@media (hover: hover) {
+  .habit-row:hover, .family-habit-row:hover { background: #fbfdfb; }
+  .habit-mini-action:hover, .habit-order-moves button:hover {
+    border-color: #c8ddce; background: #f3f8f4;
+  }
+}
