@@ -533,6 +533,11 @@
       if (reason.indexOf('SESSION_INVALID:') >= 0) {
         clearAuthToken();
         showLoginScreen('Sesi masuk sudah berakhir. Masuk kembali menggunakan email dan kata sandi.', true);
+      } else if (reason.indexOf('PASSWORD_CHANGE_REQUIRED:') >= 0) {
+        byId('login-form').hidden = true;
+        byId('password-change-wrap').hidden = false;
+        byId('password-change-message').textContent = 'Ganti kata sandi awal sebelum menggunakan aplikasi.';
+        showLoginScreen('', false);
       } else if (!opts.silent) {
         setConnection('Koneksi belum siap', reason, 'error');
         byId('backend-link').hidden = true;
@@ -1321,15 +1326,16 @@
     message.classList.remove('is-error');
     rpc('loginWithPassword', { email: email, password: password }).then(function (result) {
       if (!result || !result.token) throw new Error('Sesi masuk tidak berhasil dibuat. Coba lagi.');
-      saveAuthToken(result.token);
       byId('login-password').value = '';
       if (result.mustChangePassword) {
+        authToken = String(result.token || '');
         byId('login-form').hidden = true;
         byId('password-change-wrap').hidden = false;
         byId('password-change-message').textContent = 'Silakan buat kata sandi baru untuk keamanan akun.';
         byId('new-password').focus();
         return;
       }
+      saveAuthToken(result.token);
       message.textContent = 'Berhasil masuk. Memuat data keluarga...';
       return loadDashboard();
     }).catch(function (error) {
@@ -1359,6 +1365,7 @@
     message.textContent = 'Menyimpan kata sandi baru...';
     message.classList.remove('is-error');
     rpc('changePassword', { newPassword: nextPassword }).then(function () {
+      saveAuthToken(authToken);
       byId('new-password').value = '';
       byId('confirm-password').value = '';
       byId('password-change-wrap').hidden = true;
