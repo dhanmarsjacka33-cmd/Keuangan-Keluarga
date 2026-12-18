@@ -15,6 +15,18 @@ Aplikasi memakai GitHub Pages sebagai frontend, Google Apps Script (GAS) sebagai
 6. Buka **Deploy > Manage deployments**, edit deployment Web App yang digunakan, pilih **Execute as: Me** dan **Who has access: Anyone**, lalu pilih **New version** dan deploy. Pastikan URL `/exec` tetap sama seperti yang dipakai frontend.
 7. Setelah mengubah file backend, selalu terbitkan versi deployment baru. Menyimpan file di editor saja tidak memperbarui deployment aktif.
 
+### Aktivasi Piutang Modal Dagang
+
+Untuk mengaktifkan fitur piutang pada database keluarga yang sudah berjalan, perbarui backend dengan file berikut dari branch `main`:
+
+- Ganti isi `Database.gs`, `FinanceService.gs`, dan `Auth.gs` dengan versi terbaru.
+- Tambahkan file script baru bernama `Receivables.gs` dan salin seluruh isinya.
+- Ganti isi file HTML `RpcBridge.html` dengan versi terbaru agar dua aksi piutang masuk ke allowlist RPC.
+- Simpan seluruh perubahan, lalu terbitkan **New version** pada deployment Web App yang sama. URL `/exec` tidak perlu diganti.
+- Setelah deployment baru aktif, buka aplikasi dan tekan Perbarui. Pemanggilan awal akan membuat tabel `RECEIVABLES` dan menambahkan kolom `receivable_id` di ujung tabel `TRANSACTIONS` secara otomatis. Migrasi ini bersifat tambahan; jangan menghapus sheet atau menjalankan reset database.
+
+Jangan menjalankan ulang inisialisasi kata sandi untuk aktivasi fitur piutang. Tidak diperlukan reset atau penghapusan data keluarga.
+
 ### Catatan autentikasi
 
 - Pengguna masuk memakai email anggota keluarga yang sudah aktif di tabel `USERS` dan kata sandi.
