@@ -2,6 +2,9 @@ function isActiveRow_(r) { return r.is_active===true || String(r.is_active).toUp
 
 function getBootstrapData() {
   getCurrentUser_();
+
+  // Load the ledger once and reuse it for the dashboard, receivables and
+  // customer summaries. This avoids repeated full-sheet reads on app startup.
   const accounts=getTableObjects_('ACCOUNTS').filter(isActiveRow_);
   const categories=getTableObjects_('CATEGORIES').filter(isActiveRow_);
   const goals=getTableObjects_('SAVING_GOALS').filter(isActiveRow_);
@@ -14,14 +17,25 @@ function getBootstrapData() {
     description:String(r.description||''),createdBy:String(r.created_by||''),
     reversalOf:String(r.reversal_of||'')
   }));
+
+  // Keep the existing one-time compatibility migration, then derive both
+  // collections from the rows already needed for this bootstrap response.
+  syncLegacyReceivableCustomers_();
+  const receivables=buildReceivablesList_(
+    getTableObjects_('RECEIVABLES'), transactions
+  );
+  const customers=buildCustomersList_(
+    getTableObjects_('CUSTOMERS').filter(isActiveRow_), receivables
+  );
+
   return {
     appName:KK_APP_CONFIG.name,profile:getAuthenticatedProfile(),dashboard,
     accounts:accounts.map(a=>({id:a.account_id,type:a.account_type,name:a.account_name,goalId:a.goal_id||'',balance:dashboard.accountBalances[a.account_id]||0})),
     categories:categories.map(c=>({id:c.category_id,type:c.category_type,name:c.category_name})),
     savingGoals:goals.map(g=>({id:g.goal_id,name:g.goal_name,targetAmount:Number(g.target_amount||0),targetDate:formatDate_(g.target_date),accountId:g.account_id,balance:dashboard.accountBalances[g.account_id]||0})),
     recentTransactions:recent,
-    receivables:getReceivables(),
-    customers:getCustomers()
+    receivables:receivables,
+    customers:customers
   };
 }
 
