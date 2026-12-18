@@ -15,7 +15,15 @@ const HABIT_CATEGORY_LABELS_ = Object.freeze({
 
 function getHabitData(payload) {
   const user = getCurrentUser_();
-  const date = normalizeHabitDate_(payload && payload.date);
+  const requestedDate = normalizeHabitDate_(payload && payload.date);
+  const weekSeed = normalizeHabitDate_(payload && payload.weekStart || requestedDate);
+  const seedParts = weekSeed.split('-').map(Number);
+  const seedWeekday = new Date(seedParts[0], seedParts[1] - 1, seedParts[2]).getDay() || 7;
+  const weekStart = addHabitDays_(weekSeed, 1 - seedWeekday);
+  const weekDates = [];
+  for (let i = 0; i < 7; i++) weekDates.push(addHabitDays_(weekStart, i));
+  const weekEnd = weekDates[6];
+  const date = requestedDate >= weekStart && requestedDate <= weekEnd ? requestedDate : weekStart;
   const activeUsers = getTableObjects_('USERS').filter(isActiveRow_);
   const ownProfile = activeUsers.find(r => String(r.email || '').toLowerCase() === user.email);
   if (!ownProfile) throw new Error('Profil pengguna belum terdaftar di tabel USERS. Hubungi admin keluarga.');
@@ -39,6 +47,8 @@ function getHabitData(payload) {
   const visibleLogs = getTableObjects_('HABIT_LOGS').filter(log => {
     const habit = habitById[String(log.habit_id)];
     if (!habit || !String(log.habit_date || '').trim()) return false;
+    const logDate = normalizeHabitDate_(log.habit_date);
+    if (logDate < weekStart || logDate > weekEnd) return false;
     const logOwner = String(log.owner_email || '').toLowerCase();
     const habitOwner = String(habit.owner_email || '').toLowerCase();
     const scope = String(habit.habit_scope || 'PERSONAL').toUpperCase();
@@ -64,6 +74,15 @@ function getHabitData(payload) {
     String(h.habit_scope || 'PERSONAL').toUpperCase() === 'FAMILY'
   );
 
+  function personalWeekCompletions_(habitId, ownerEmail) {
+    const result = {};
+    weekDates.forEach(day => {
+      const log = logMap[String(habitId) + '|' + day + '|' + String(ownerEmail || '').toLowerCase()] || null;
+      result[day] = Boolean(log && String(log.status || '') === 'DONE');
+    });
+    return result;
+  }
+
   function mapHabit(habit, isMine) {
     const id = String(habit.habit_id || '');
     const owner = String(habit.owner_email || '').toLowerCase();
@@ -81,6 +100,7 @@ function getHabitData(payload) {
       ownerName: isMine ? String(ownProfile.display_name || 'Saya') : partnerName,
       isMine,
       isDone: Boolean(log && String(log.status || '') === 'DONE'),
+      completions: personalWeekCompletions_(id, owner),
       completionNote: log && String(log.status || '') === 'DONE' ? String(log.note || '') : ''
     };
   }
@@ -89,6 +109,15 @@ function getHabitData(payload) {
     const id = String(habit.habit_id || '');
     const mineLog = logMap[id + '|' + date + '|' + user.email] || null;
     const partnerLog = partnerEmail ? (logMap[id + '|' + date + '|' + partnerEmail] || null) : null;
+    const completions = {};
+    weekDates.forEach(day => {
+      const mine = logMap[id + '|' + day + '|' + user.email] || null;
+      const partner = partnerEmail ? (logMap[id + '|' + day + '|' + partnerEmail] || null) : null;
+      completions[day] = {
+        mine: Boolean(mine && String(mine.status || '') === 'DONE'),
+        partner: Boolean(partner && String(partner.status || '') === 'DONE')
+      };
+    });
     return {
       id,
       name: String(habit.name || ''),
@@ -102,6 +131,7 @@ function getHabitData(payload) {
       createdByMe: String(habit.owner_email || '').toLowerCase() === user.email,
       doneByMe: Boolean(mineLog && String(mineLog.status || '') === 'DONE'),
       doneByPartner: Boolean(partnerLog && String(partnerLog.status || '') === 'DONE'),
+      completions,
       myName: String(ownProfile.display_name || 'Saya'),
       partnerName,
       partnerExists: Boolean(partnerProfile)
@@ -115,9 +145,6 @@ function getHabitData(payload) {
   const orderedOwn = applyHabitOrder_(mappedOwn, habitOrderRows, user.email, 'OWN');
   const orderedShared = applyHabitOrder_(mappedShared, habitOrderRows, user.email, 'SHARED');
   const orderedFamily = applyHabitOrder_(mappedFamily, habitOrderRows, user.email, 'FAMILY');
-  const weekDates = [];
-  for (let i = 6; i >= 0; i--) weekDates.push(addHabitDays_(date, -i));
-
   const ownStats = calculateHabitStats_(ownHabits, familyHabits, visibleLogs, weekDates, user.email);
   const partnerStats = partnerEmail
     ? calculateHabitStats_(sharedHabits, familyHabits, visibleLogs, weekDates, partnerEmail)
@@ -144,6 +171,9 @@ function getHabitData(payload) {
 
   return {
     date,
+    weekStart,
+    weekEnd,
+    weekDates,
     profile: {
       email: user.email,
       displayName: String(ownProfile.display_name || user.email)
