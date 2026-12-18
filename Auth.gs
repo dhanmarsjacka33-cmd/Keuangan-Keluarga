@@ -36,15 +36,12 @@ function doGet(e) {
 
 /**
  * Run once from the Apps Script editor as the administrator:
- * initializeFamilyPasswords('123456')
- * Only salted password hashes are stored; plaintext is never persisted.
+ * initializeFamilyPasswords()
+ * The requested initial password is 123456. Only salted hashes are stored.
  */
-function initializeFamilyPasswords(initialPassword) {
+function initializeFamilyPasswords() {
   requireAdminEditorAccess_();
-  const password = String(initialPassword || '');
-  if (password.length < 6 || password.length > 128) {
-    throw new Error('Kata sandi awal harus terdiri dari 6 sampai 128 karakter.');
-  }
+  const password = '123456';
   const sheet = getTableSheet_('USERS');
   const width = sheet.getLastColumn();
   const headers = sheet.getRange(1, 1, 1, width).getValues()[0].map(String);
