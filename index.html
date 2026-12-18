@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261216-email-code-login6">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261218-password-login1">
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -20,22 +20,31 @@
       <div class="brand-mark login-brand" aria-hidden="true">KK</div>
       <p class="eyebrow">RUANG KEUANGAN</p>
       <h1>Masuk Keuangan Keluarga</h1>
-      <p class="login-intro">Gunakan email anggota keluarga yang sudah terdaftar. Kami akan mengirim kode masuk ke email tersebut.</p>
+      <p class="login-intro">Masuk menggunakan email dan kata sandi akun keluarga.</p>
       <form id="login-form" class="login-form">
-        <label for="login-email">Email anggota keluarga
-          <input id="login-email" type="email" autocomplete="email" required placeholder="nama@email.com">
+        <label for="login-email">Email
+          <input id="login-email" type="email" autocomplete="username" required placeholder="nama@email.com">
         </label>
-        <div id="login-code-wrap" hidden>
-          <label for="login-code">Kode verifikasi 6 digit
-            <input id="login-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="123456">
-          </label>
-          <button id="login-resend" class="text-button login-resend" type="button">Kirim ulang kode</button>
-        </div>
-        <button id="login-submit" class="button button-primary" type="submit">Kirim kode masuk</button>
-        <button id="login-back" class="text-button login-back" type="button" hidden>Ganti email</button>
+        <label for="login-password">Kata sandi
+          <input id="login-password" type="password" autocomplete="current-password" required placeholder="Masukkan kata sandi">
+        </label>
+        <button id="login-submit" class="button button-primary" type="submit">Masuk</button>
         <p id="login-message" class="login-message" role="status" aria-live="polite"></p>
       </form>
-      <p class="login-hint">Kode berlaku 10 menit dan hanya bisa digunakan sekali. Setelah masuk, sesi tersimpan selama 30 hari pada perangkat ini.</p>
+      <div id="password-change-wrap" hidden>
+        <p class="login-intro">Ini adalah kata sandi awal. Buat kata sandi baru sebelum melanjutkan.</p>
+        <form id="password-change-form" class="login-form">
+          <label for="new-password">Kata sandi baru
+            <input id="new-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Minimal 8 karakter">
+          </label>
+          <label for="confirm-password">Ulangi kata sandi baru
+            <input id="confirm-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Ulangi kata sandi">
+          </label>
+          <button id="password-change-submit" class="button button-primary" type="submit">Simpan kata sandi baru</button>
+          <p id="password-change-message" class="login-message" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <p class="login-hint">Sesi masuk tersimpan selama 30 hari pada perangkat ini. Akun Google di HP tidak perlu diganti atau dikeluarkan.</p>
     </section>
   </main>
 
@@ -46,7 +55,7 @@
         <div class="brand-copy">
           <p class="eyebrow">RUANG KEUANGAN</p>
           <h1>Keuangan Keluarga</h1>
-          <p id="profile" class="muted">Memeriksa akun Google...</p>
+          <p id="profile" class="muted">Memeriksa profil pengguna...</p>
         </div>
       </div>
       <div class="topbar-actions">
@@ -375,6 +384,6 @@
   </div>
 
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261216-email-code-login6"></script>
+  <script src="./assets/app.js?v=20261218-password-login1"></script>
 </body>
 </html>
