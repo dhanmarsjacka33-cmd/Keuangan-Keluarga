@@ -7,7 +7,7 @@ Aplikasi memakai GitHub Pages sebagai frontend, Google Apps Script (GAS) sebagai
 1. Buka project Apps Script yang sudah terhubung dengan database keluarga.
 2. Pastikan file berikut ada di project GAS: seluruh file `.gs`, file HTML **`RpcBridge.html`** (nama file di editor Apps Script: `RpcBridge`), dan `appsscript.json`. File `Bridge.html` lama tidak dipakai oleh versi ini.
 3. Periksa bahwa `Auth.gs` menjalankan `HtmlService.createTemplateFromFile('RpcBridge')`. Nama file HTML harus sama persis dengan nama template tersebut.
-4. Pastikan tabel `USERS` berisi akun keluarga aktif dengan email yang benar. Simpan file backend terbaru, lalu jalankan `initializeFamilyPasswords('123456')` satu kali dari editor Apps Script menggunakan akun admin/deployer. Fungsi ini hanya mengisi hash kata sandi awal untuk akun aktif yang belum memiliki kata sandi; kata sandi asli tidak disimpan.
+4. Pastikan tabel `USERS` berisi akun keluarga aktif dengan email yang benar. Simpan file backend terbaru, lalu jalankan `initializeFamilyPasswords()` satu kali dari editor Apps Script menggunakan akun admin/deployer. Fungsi ini hanya mengisi hash kata sandi awal untuk akun aktif yang belum memiliki kata sandi; kata sandi asli tidak disimpan.
 5. Pastikan `appsscript.json` memiliki pengaturan berikut:
    - `webapp.executeAs`: `USER_DEPLOYING`
    - `webapp.access`: `ANYONE_ANONYMOUS`
