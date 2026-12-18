@@ -1700,3 +1700,5 @@ footer { color: #718278; }
   .habit-family-legend { gap: 8px; }
   .habit-family-legend > span { font-size: .59rem; }
 }
+
+.habit-view.is-order-mode .habit-reorder-handle { touch-action: none; cursor: grabbing; }
