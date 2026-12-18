@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261218-loop3">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261218-loop4">
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -366,9 +366,17 @@
           <small id="habit-family-week">0% diselesaikan berdua</small>
         </article>
       </section>
-      <p class="habit-week-scroll-hint">Geser tabel ke samping untuk melihat semua hari dalam minggu.</p>
+      <p class="habit-week-scroll-hint">Geser kolom hari ke samping; nama kebiasaan tetap terlihat.</p>
+      <div class="habit-navigation-row">
+        <nav class="habit-tabs" role="tablist" aria-label="Daftar kebiasaan">
+          <button id="habit-tab-own" class="habit-tab" type="button" role="tab" aria-controls="habit-panel-own" aria-selected="true" tabindex="0" data-habit-tab="own">Saya</button>
+          <button id="habit-tab-shared" class="habit-tab" type="button" role="tab" aria-controls="habit-partner-panel" aria-selected="false" tabindex="-1" data-habit-tab="shared">Pasangan</button>
+          <button id="habit-tab-family" class="habit-tab" type="button" role="tab" aria-controls="habit-panel-family" aria-selected="false" tabindex="-1" data-habit-tab="family">Bersama</button>
+        </nav>
+        <button id="habit-add-open" class="button button-primary habit-add-button" type="button">＋ Tambah</button>
+      </div>
 
-      <section class="panel habit-week-panel" aria-labelledby="habit-own-title">
+      <section id="habit-panel-own" class="panel habit-week-panel habit-tab-panel" role="tabpanel" aria-labelledby="habit-tab-own" data-habit-panel="own" tabindex="0">
         <div class="habit-week-section-heading">
           <div>
             <p class="eyebrow">TARGET PRIBADI</p>
@@ -383,6 +391,45 @@
           <div id="habit-own-list" class="habit-week-grid-list"><p class="empty-state">Memuat checklist mingguan...</p></div>
         </div>
 
+
+      </section>
+
+      <section id="habit-partner-panel" class="panel habit-week-panel habit-tab-panel" role="tabpanel" aria-labelledby="habit-tab-shared" data-habit-panel="shared" tabindex="0" hidden>
+        <div class="habit-week-section-heading">
+          <div>
+            <p class="eyebrow">SALING MENDUKUNG</p>
+            <h2 id="habit-partner-title">Pasangan</h2>
+            <p class="section-hint">Kebiasaan yang dibagikan pasangan. Status hanya dapat dilihat, bukan diubah.</p>
+          </div>
+          <span class="habit-section-caption">Hanya lihat</span>
+        </div>
+        <div class="habit-week-scroll">
+          <div id="habit-shared-head" class="habit-week-grid-head" aria-hidden="true"></div>
+          <div id="habit-shared-list" class="habit-week-grid-list"><p class="empty-state">Memuat checklist pasangan...</p></div>
+        </div>
+      </section>
+
+      <section id="habit-panel-family" class="panel habit-week-panel habit-family-panel habit-tab-panel" role="tabpanel" aria-labelledby="habit-tab-family" data-habit-panel="family" tabindex="0" hidden>
+        <div class="habit-week-section-heading">
+          <div>
+            <p class="eyebrow">KOMITMEN KELUARGA</p>
+            <h2 id="habit-family-title">Bersama</h2>
+            <p class="section-hint">Setiap pasangan menandai pencapaiannya sendiri pada hari yang sama.</p>
+          </div>
+          <span class="habit-section-caption">Centang masing-masing</span>
+        </div>
+        <div class="habit-family-legend">
+          <span><i class="habit-legend-dot is-mine"></i><b id="habit-family-my-legend">Saya</b></span>
+          <span><i class="habit-legend-dot is-partner"></i><b id="habit-family-partner-legend">Pasangan</b></span>
+        </div>
+        <p class="habit-order-hint">Mode urutan aktif: geser ikon ≡ atau gunakan tombol naik/turun.</p>
+        <div class="habit-week-scroll">
+          <div id="habit-family-head" class="habit-week-grid-head" aria-hidden="true"></div>
+          <div id="habit-family-list" class="habit-week-grid-list"><p class="empty-state">Memuat target bersama...</p></div>
+        </div>
+        <div class="habit-support-note">Status Suami dan Istri disimpan terpisah. Riwayat pencapaian keduanya tetap utuh meskipun target diedit atau diarsipkan.</div>
+      </section>
+      <section class="panel habit-week-panel habit-create-panel" aria-label="Tambah atau edit kebiasaan">
         <details id="habit-create" class="habit-create">
           <summary id="habit-form-title">＋ Tambah kebiasaan</summary>
           <form id="habit-form" class="habit-form">
@@ -442,48 +489,12 @@
           </form>
         </details>
       </section>
-
-      <section id="habit-partner-panel" class="panel habit-week-panel" aria-labelledby="habit-partner-title">
-        <div class="habit-week-section-heading">
-          <div>
-            <p class="eyebrow">SALING MENDUKUNG</p>
-            <h2 id="habit-partner-title">Pasangan</h2>
-            <p class="section-hint">Kebiasaan yang dibagikan pasangan. Status hanya dapat dilihat, bukan diubah.</p>
-          </div>
-          <span class="habit-section-caption">Hanya lihat</span>
-        </div>
-        <div class="habit-week-scroll">
-          <div id="habit-shared-head" class="habit-week-grid-head" aria-hidden="true"></div>
-          <div id="habit-shared-list" class="habit-week-grid-list"><p class="empty-state">Memuat checklist pasangan...</p></div>
-        </div>
-      </section>
-
-      <section class="panel habit-week-panel habit-family-panel" aria-labelledby="habit-family-title">
-        <div class="habit-week-section-heading">
-          <div>
-            <p class="eyebrow">KOMITMEN KELUARGA</p>
-            <h2 id="habit-family-title">Bersama</h2>
-            <p class="section-hint">Setiap pasangan menandai pencapaiannya sendiri pada hari yang sama.</p>
-          </div>
-          <span class="habit-section-caption">Centang masing-masing</span>
-        </div>
-        <div class="habit-family-legend">
-          <span><i class="habit-legend-dot is-mine"></i><b id="habit-family-my-legend">Saya</b></span>
-          <span><i class="habit-legend-dot is-partner"></i><b id="habit-family-partner-legend">Pasangan</b></span>
-        </div>
-        <p class="habit-order-hint">Mode urutan aktif: geser ikon ≡ atau gunakan tombol naik/turun.</p>
-        <div class="habit-week-scroll">
-          <div id="habit-family-head" class="habit-week-grid-head" aria-hidden="true"></div>
-          <div id="habit-family-list" class="habit-week-grid-list"><p class="empty-state">Memuat target bersama...</p></div>
-        </div>
-        <div class="habit-support-note">Status Suami dan Istri disimpan terpisah. Riwayat pencapaian keduanya tetap utuh meskipun target diedit atau diarsipkan.</div>
-      </section>
     </main>
 
     <footer><p>Transfer internal hanya memindahkan uang antar akun, bukan pemasukan atau pengeluaran. Habit Keluarga disimpan terpisah dari data keuangan.</p></footer>
   </div>
 
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261218-loop3"></script>
+  <script src="./assets/app.js?v=20261218-loop4"></script>
 </body>
 </html>

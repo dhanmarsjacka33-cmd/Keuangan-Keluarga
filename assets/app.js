@@ -646,7 +646,23 @@
   var habitOrderSaving = new Set();
   var habitOrderMode = false;
   var habitWeekStart = '';
+  var activeHabitTab = 'own';
   var habitDayNames = { 1: 'Sen', 2: 'Sel', 3: 'Rab', 4: 'Kam', 5: 'Jum', 6: 'Sab', 7: 'Min' };
+
+  function activateHabitTab(tabKey, moveFocus) {
+    var validTabs = ['own', 'shared', 'family'];
+    var selected = validTabs.includes(tabKey) ? tabKey : 'own';
+    activeHabitTab = selected;
+    document.querySelectorAll('[data-habit-tab]').forEach(function (button) {
+      var active = button.getAttribute('data-habit-tab') === selected;
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      button.tabIndex = active ? 0 : -1;
+      if (active && moveFocus) button.focus();
+    });
+    document.querySelectorAll('[data-habit-panel]').forEach(function (panel) {
+      panel.hidden = panel.getAttribute('data-habit-panel') !== selected;
+    });
+  }
 
   function addClientHabitDays(dateValue, offset) {
     var parts = String(dateValue).split('-').map(Number);
@@ -709,12 +725,12 @@
     }).join('');
   }
 
-  function updateHabitProgress(prefix, stat, description) {
+  function updateHabitProgress(prefix, stat) {
     var completed = Number(stat && stat.completed || 0);
     var scheduled = Number(stat && stat.scheduled || 0);
     var rate = Number(stat && stat.rate || 0);
-    byId(prefix + '-ratio').textContent = completed + '/' + scheduled;
-    byId(prefix + '-week').textContent = description || (rate + '% minggu ini');
+    byId(prefix + '-ratio').textContent = rate + '%';
+    byId(prefix + '-week').textContent = completed + '/' + scheduled + ' selesai';
   }
 
   function habitOrderControlsHtml(listKey, id, index, total) {
@@ -789,8 +805,7 @@
     var actions = allowActions ? habitActionsMenuHtml(habit, listKey === 'FAMILY') : '';
     var tools = habitOrderControlsHtml(listKey, habit.id, index, total);
     var name = '<strong>' + escapeHtml(habit.name) + '</strong>' +
-      '<small>' + escapeHtml(habit.categoryLabel) + ' · ' +
-      escapeHtml(habitDaysLabel(habit.frequencyDays)) + '</small>';
+      '<small>' + escapeHtml(habit.categoryLabel) + '</small>';
     return '<div class="habit-week-name">' +
       '<div class="habit-week-name-copy">' + name + '</div>' +
       '<div class="habit-week-row-tools">' + tools + actions + '</div>' +
@@ -908,12 +923,9 @@
     byId('habit-family-my-legend').textContent = result.profile.displayName || 'Saya';
     byId('habit-family-partner-legend').textContent = result.partnerName || 'Pasangan';
 
-    updateHabitProgress('habit-own', result.week && result.week.own,
-      (result.week && result.week.own && result.week.own.rate || 0) + '% kebiasaan pribadi + bersama');
-    updateHabitProgress('habit-partner', result.week && result.week.partner,
-      (result.week && result.week.partner && result.week.partner.rate || 0) + '% dari target yang dibagikan');
-    updateHabitProgress('habit-family', result.week && result.week.family,
-      (result.week && result.week.family && result.week.family.rate || 0) + '% dari centang berdua');
+    updateHabitProgress('habit-own', result.week && result.week.own);
+    updateHabitProgress('habit-partner', result.week && result.week.partner);
+    updateHabitProgress('habit-family', result.week && result.week.family);
 
     var headerHtml = renderHabitWeekHeader(weekDates);
     byId('habit-own-head').innerHTML = headerHtml;
@@ -933,7 +945,7 @@
       return familyHabitCardHtml(habit, index, familyHabits.length, weekDates);
     }).join('') || '<p class="empty-state">Belum ada target bersama. Tambahkan kebiasaan dan pilih jenis “Bersama”.</p>';
 
-    byId('habit-partner-panel').hidden = false;
+    activateHabitTab(activeHabitTab);
     setMessage('habit-message', 'Tandai pencapaian langsung pada kolom hari yang sesuai. Hari mendatang belum bisa dicentang.', false);
   }
 
@@ -1273,6 +1285,30 @@
   setupHabitOrderList('habit-own-list', 'OWN');
   setupHabitOrderList('habit-shared-list', 'SHARED');
   setupHabitOrderList('habit-family-list', 'FAMILY');
+
+  var habitTabKeys = ['own', 'shared', 'family'];
+  document.querySelectorAll('[data-habit-tab]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      activateHabitTab(button.getAttribute('data-habit-tab'));
+    });
+    button.addEventListener('keydown', function (event) {
+      var step = event.key === 'ArrowRight' ? 1 : (event.key === 'ArrowLeft' ? -1 : 0);
+      if (!step) return;
+      event.preventDefault();
+      var currentIndex = habitTabKeys.indexOf(button.getAttribute('data-habit-tab'));
+      var nextIndex = (currentIndex + step + habitTabKeys.length) % habitTabKeys.length;
+      activateHabitTab(habitTabKeys[nextIndex], true);
+    });
+  });
+
+  byId('habit-add-open').addEventListener('click', function () {
+    resetHabitForm();
+    setHabitScope(activeHabitTab === 'family' ? 'FAMILY' : 'PERSONAL');
+    updateHabitScopeFields();
+    byId('habit-create').open = true;
+    byId('habit-create').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    byId('habit-form-title').focus();
+  });
 
   byId('habit-own-list').addEventListener('change', function (event) {
     var checkbox = event.target.closest('input[data-habit-check="personal"]');

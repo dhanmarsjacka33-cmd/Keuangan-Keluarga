@@ -1702,3 +1702,69 @@ footer { color: #718278; }
 }
 
 .habit-view.is-order-mode .habit-reorder-handle { touch-action: none; cursor: grabbing; }
+
+
+/* 2026-12-18: Loop-inspired mobile checklist and accessible family tabs */
+.habit-navigation-row { display:flex; align-items:center; gap:10px; min-width:0; }
+.habit-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); flex:1 1 auto; min-width:0; gap:5px; padding:4px; border:1px solid #dfe9e2; border-radius:13px; background:#f3f7f4; }
+.habit-tab { min-width:0; min-height:46px; padding:8px 10px; border:1px solid transparent; border-radius:9px; background:transparent; color:#65766c; font-size:.76rem; font-weight:850; cursor:pointer; transition:background .14s ease,border-color .14s ease,color .14s ease; }
+.habit-tab[aria-selected="true"] { border-color:#d9e8de; background:#fff; color:#174f3b; box-shadow:0 2px 8px rgba(19,58,43,.07); }
+.habit-add-button { flex:0 0 auto; min-height:46px; padding:9px 13px; border-radius:11px; font-size:.72rem; white-space:nowrap; }
+.habit-tab-panel[hidden] { display:none !important; }
+.habit-create-panel .habit-create { margin:0; padding:0; border-top:0; }
+.habit-create-panel .habit-create > summary { min-height:44px; display:flex; align-items:center; }
+.habit-create-panel .habit-form { max-width:680px; }
+.habit-week-grid-head,.habit-week-row { grid-template-columns:minmax(154px,1.75fr) repeat(7,minmax(48px,1fr)); min-width:515px; }
+.habit-week-grid-list { min-width:515px; }
+.habit-week-heading-name { position:sticky; left:0; z-index:5; background:#f8faf8; box-shadow:6px 0 9px -8px rgba(24,59,43,.36); }
+.habit-week-name { position:sticky; left:0; z-index:2; background:#fff; box-shadow:6px 0 9px -8px rgba(24,59,43,.28); }
+.habit-week-row:hover .habit-week-name { background:#fbfdfb; }
+.habit-week-checkbox { position:relative; width:44px; min-width:44px; height:44px; }
+.habit-week-checkbox input { inset:0; width:44px; height:44px; min-height:44px; cursor:pointer; }
+.habit-week-checkbox > span { width:24px; height:24px; border-radius:7px; }
+.habit-family-day-pair { display:grid; grid-template-rows:repeat(2,44px); align-items:center; justify-items:center; gap:0; }
+.habit-family-day-check { width:44px; min-width:44px; height:44px; }
+.habit-family-day-check input { inset:0; width:44px; height:44px; min-height:44px; cursor:pointer; }
+.habit-family-day-check span { width:24px; height:24px; border-radius:7px; font-size:.58rem; }
+.habit-week-row.is-family-week-row .habit-week-cell { min-height:88px; }
+.habit-week-row.is-family-week-row { min-height:94px; }
+.habit-family-day-check.is-readonly { cursor:default; }
+.habit-week-checkbox > input:disabled + span,.habit-family-day-check > input:disabled + span { opacity:.72; }
+@media (max-width:560px) {
+  .habit-navigation-row { gap:7px; }
+  .habit-tabs { gap:3px; padding:3px; }
+  .habit-tab { min-height:46px; padding:7px 4px; font-size:.7rem; }
+  .habit-add-button { min-height:46px; padding:8px 9px; font-size:.68rem; }
+  .habit-week-grid-head,.habit-week-row { grid-template-columns:minmax(145px,1.55fr) repeat(7,minmax(48px,1fr)); min-width:505px; }
+  .habit-week-grid-head,.habit-week-grid-list { min-width:505px; }
+  .habit-week-name { gap:4px; padding-inline:8px 5px; }
+  .habit-week-name-copy strong { font-size:.71rem; }
+  .habit-week-name-copy small { font-size:.55rem; }
+  .habit-week-cell { min-height:48px; }
+  .habit-week-checkbox { width:44px; min-width:44px; height:44px; }
+  .habit-week-checkbox > span { width:24px; height:24px; }
+  .habit-family-day-pair { grid-template-rows:repeat(2,44px); gap:0; }
+  .habit-family-day-check { width:44px; min-width:44px; height:44px; }
+  .habit-family-day-check span { width:24px; height:24px; font-size:.58rem; }
+}
+@media (max-width:360px) {
+  .habit-navigation-row { align-items:stretch; flex-direction:column; }
+  .habit-add-button { align-self:flex-end; min-width:100px; }
+}
+
+
+/* Keep the weekly progress percentages readable without enlarging the cards. */
+@media (max-width:560px) {
+  .habit-summary-chip > span { font-size:.67rem; }
+  .habit-summary-chip > strong { font-size:1.12rem; }
+  .habit-summary-chip > small { font-size:.59rem; }
+}
+
+
+/* Keep habit names and category labels comfortably readable. */
+.habit-week-name-copy strong { font-size:.82rem; line-height:1.35; }
+.habit-week-name-copy small { font-size:.68rem; }
+@media (max-width:560px) {
+  .habit-week-name-copy strong { font-size:.82rem; }
+  .habit-week-name-copy small { font-size:.66rem; }
+}
