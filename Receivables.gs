@@ -103,7 +103,12 @@ function getCustomers() {
       saleCount: history.length,
       totalSales: history.reduce((sum, item) => sum + Number(item.originalAmount || 0), 0),
       totalPaid: history.reduce((sum, item) => sum + Number(item.paidAmount || 0), 0),
-      outstanding: history.reduce((sum, item) => sum + Number(item.outstanding || 0), 0)
+      outstanding: history.reduce((sum, item) => sum + Number(item.outstanding || 0), 0),
+      history: history.map(item => ({
+        date: item.date, description: item.description,
+        originalAmount: item.originalAmount, paidAmount: item.paidAmount,
+        outstanding: item.outstanding, status: item.status
+      }))
     };
   }).sort((a, b) => a.name.localeCompare(b.name, 'id'));
 }
