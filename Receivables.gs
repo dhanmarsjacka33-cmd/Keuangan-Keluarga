@@ -14,16 +14,116 @@ function normalizeWhatsAppNumber_(value) {
   return digits;
 }
 
+function normalizeCustomerName_(value) {
+  return String(value || '').trim().replace(/\\s+/g, ' ').slice(0, 120);
+}
+
+function findCustomer_(customerId) {
+  return getTableObjects_('CUSTOMERS').find(r =>
+    String(r.customer_id || '') === String(customerId || '') && isActiveRow_(r)
+  ) || null;
+}
+
+function createCustomer(payload) {
+  const user = getCurrentUser_();
+  const d = payload || {};
+  const name = normalizeCustomerName_(d.customerName);
+  const whatsapp = normalizeWhatsAppNumber_(d.whatsapp);
+  const notes = String(d.notes || '').trim().slice(0, 300);
+  if (!name) throw new Error('Nama pelanggan wajib diisi.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const rows = getTableObjects_('CUSTOMERS');
+    const existing = rows.find(r => String(r.whatsapp || '') === whatsapp && isActiveRow_(r));
+    if (existing) {
+      if (String(existing.customer_name || '').toLowerCase() !== name.toLowerCase()) {
+        throw new Error('Nomor WhatsApp sudah terdaftar atas nama ' + existing.customer_name + '. Periksa data pelanggan.');
+      }
+      return { ok: true, customerId: String(existing.customer_id), duplicate: true };
+    }
+    const now = new Date();
+    const row = {
+      customer_id: Utilities.getUuid(), customer_name: name, whatsapp: whatsapp,
+      notes: notes, is_active: true, created_by: user.email, created_at: now, updated_at: now
+    };
+    appendObject_('CUSTOMERS', row);
+    writeAuditLog_('CUSTOMER', row.customer_id, 'CREATE', { customerName: name, whatsapp: whatsapp }, user.email);
+    return { ok: true, customerId: row.customer_id };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Imports customers already present in historical receivables without changing sales or payments. */
+function syncLegacyReceivableCustomers_() {
+  const customerRows = getTableObjects_('CUSTOMERS');
+  const byPhone = {};
+  customerRows.forEach(r => { if (r.whatsapp) byPhone[String(r.whatsapp)] = r; });
+  const sheet = getTableSheet_('RECEIVABLES');
+  const width = sheet.getLastColumn();
+  const headers = sheet.getRange(1, 1, 1, width).getValues()[0].map(String);
+  const idCol = headers.indexOf('customer_id') + 1;
+  if (!idCol || sheet.getLastRow() < 2) return;
+  const rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, width).getValues();
+  rows.forEach((row, index) => {
+    if (String(row[idCol - 1] || '')) return;
+    const name = normalizeCustomerName_(row[headers.indexOf('customer_name')]);
+    if (!name) return;
+    let phone = '';
+    try { phone = normalizeWhatsAppNumber_(row[headers.indexOf('whatsapp')]); } catch (e) {}
+    let customer = phone ? byPhone[phone] : null;
+    if (!customer) {
+      const now = new Date();
+      customer = {
+        customer_id: Utilities.getUuid(), customer_name: name, whatsapp: phone,
+        notes: 'Diimpor otomatis dari riwayat piutang lama',
+        is_active: true, created_by: String(row[headers.indexOf('created_by')] || ''),
+        created_at: now, updated_at: now
+      };
+      appendObject_('CUSTOMERS', customer);
+      if (phone) byPhone[phone] = customer;
+    }
+    sheet.getRange(index + 2, idCol).setValue(customer.customer_id);
+  });
+}
+
+function getCustomers() {
+  getCurrentUser_();
+  syncLegacyReceivableCustomers_();
+  const receivables = getReceivables();
+  const rows = getTableObjects_('CUSTOMERS').filter(isActiveRow_);
+  return rows.map(customer => {
+    const history = receivables.filter(item => item.customerId === String(customer.customer_id));
+    return {
+      id: String(customer.customer_id),
+      name: String(customer.customer_name || ''),
+      whatsapp: String(customer.whatsapp || ''),
+      notes: String(customer.notes || ''),
+      saleCount: history.length,
+      totalSales: history.reduce((sum, item) => sum + Number(item.originalAmount || 0), 0),
+      totalPaid: history.reduce((sum, item) => sum + Number(item.paidAmount || 0), 0),
+      outstanding: history.reduce((sum, item) => sum + Number(item.outstanding || 0), 0)
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name, 'id'));
+}
+
 function createReceivableSale(payload) {
   const user = getCurrentUser_();
   const d = payload || {};
-  const name = String(d.customerName || '').trim().slice(0, 120);
+  const name = normalizeCustomerName_(d.customerName);
   const description = String(d.description || '').trim().slice(0, 300);
   const amount = Number(d.amount);
   const requestId = normalizeRequestId_(d.requestId);
   if (!name) throw new Error('Nama pelanggan wajib diisi.');
   if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error('Nominal penjualan harus bilangan bulat rupiah lebih dari nol.');
   const whatsapp = normalizeWhatsAppNumber_(d.whatsapp);
+  const customerId = String(d.customerId || '');
+  const customer = customerId ? findCustomer_(customerId) : null;
+  if (customerId && !customer) throw new Error('Pelanggan yang dipilih tidak ditemukan. Muat ulang data pelanggan.');
+  if (customer && (String(customer.whatsapp) !== whatsapp || String(customer.customer_name) !== name)) {
+    throw new Error('Data pelanggan berubah. Pilih kembali pelanggan dari daftar.');
+  }
   const saleDate = parseDate_(d.date);
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -39,7 +139,8 @@ function createReceivableSale(payload) {
       original_amount: amount,
       created_by: user.email,
       created_at: new Date(),
-      request_id: requestId || ''
+      request_id: requestId || '',
+      customer_id: customerId
     };
     appendObject_('RECEIVABLES', row);
     writeAuditLog_('RECEIVABLE', row.receivable_id, 'CREATE', {
@@ -72,6 +173,7 @@ function getReceivables() {
     const outstanding = Math.max(0, original - paid);
     return {
       id: String(r.receivable_id),
+      customerId: String(r.customer_id || ''),
       date: formatDate_(r.sale_date),
       customerName: String(r.customer_name || ''),
       whatsapp: String(r.whatsapp || ''),
