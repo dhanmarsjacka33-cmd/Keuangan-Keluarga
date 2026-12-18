@@ -140,6 +140,9 @@ input:focus, select:focus { border-color: #70a990; box-shadow: 0 0 0 3px rgba(28
 footer { margin-top: 23px; padding-top: 13px; border-top: 1px solid var(--line); color: var(--muted); text-align: center; font-size: .67rem; line-height: 1.5; }
 #gas-bridge { position: fixed; left: -20px; bottom: 0; width: 1px; height: 1px; border: 0; opacity: .01; pointer-events: none; }
 [hidden] { display: none !important; }
+/* Show the remembered user's app shell on first paint while validating the session. */
+html.kk-session-pending #login-screen { display: none !important; }
+html.kk-session-pending #app-shell { display: block !important; }
 
 @media (max-width: 820px) {
   .app-shell { width: min(100% - 22px, 620px); padding: 13px 0 28px; }
