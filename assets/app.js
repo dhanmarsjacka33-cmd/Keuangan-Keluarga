@@ -355,8 +355,9 @@
     };
   }
 
-  function loadTransactionHistory() {
+  function loadTransactionHistory(force) {
     if (!data) return Promise.resolve();
+    if (historyLoaded && !force) return Promise.resolve();
     if (historyRequest) return historyRequest;
     setMessage('history-message', 'Memuat riwayat...', false);
     historyRequest = rpc('getTransactionHistory', getHistoryFilters()).then(function (result) {
@@ -374,8 +375,9 @@
     return historyRequest;
   }
 
-  function loadReceivableData() {
+  function loadReceivableData(force) {
     if (!data) return Promise.resolve();
+    if (receivablesLoaded && !force) return Promise.resolve();
     if (receivablesRequest) return receivablesRequest;
     receivablesRequest = rpc('getReceivableBootstrapData').then(function (result) {
       if (!data) return;
@@ -545,8 +547,8 @@
       // Fetch heavier supporting sections only when they approach the viewport.
       // Already-opened sections are refreshed after ledger changes.
       setupDeferredDataLoading();
-      if (historyLoaded) loadTransactionHistory();
-      if (receivablesLoaded) loadReceivableData();
+      if (historyLoaded) loadTransactionHistory(true);
+      if (receivablesLoaded) loadReceivableData(true);
       return result;
     }).catch(function (error) {
       var reason = String(error && error.message || 'Kesalahan koneksi yang tidak diketahui.');
@@ -1250,7 +1252,7 @@
     rpc('createCustomer', payload).then(function () {
       byId('customer-form').reset();
       setMessage('customer-message', '✓ Pelanggan tersimpan di database.', false);
-      return loadReceivableData();
+      return loadReceivableData(true);
     }).catch(function (error) {
       setMessage('customer-message', error.message || 'Pelanggan belum berhasil disimpan.', true);
     }).finally(function () {
@@ -1285,7 +1287,7 @@
       byId('receivable-form').reset();
       byId('receivable-date').value = todayString();
       setMessage('receivable-message', '✓ Piutang tersimpan. Belum ada pemasukan atau perubahan saldo kas.', false);
-      return loadReceivableData().catch(function () {
+      return loadReceivableData(true).catch(function () {
         setMessage('receivable-message', '✓ Piutang tersimpan. Data belum termuat ulang; tekan Perbarui.', false);
       });
     }).catch(function (error) {
@@ -1329,26 +1331,26 @@
   byId('history-filter').addEventListener('submit', function (event) {
     event.preventDefault();
     historyPage = 1;
-    loadTransactionHistory();
+    loadTransactionHistory(true);
   });
 
   byId('history-reset').addEventListener('click', function () {
     byId('history-filter').reset();
     historyPage = 1;
-    loadTransactionHistory();
+    loadTransactionHistory(true);
   });
 
   byId('history-prev').addEventListener('click', function () {
     if (historyPage > 1) {
       historyPage -= 1;
-      loadTransactionHistory();
+      loadTransactionHistory(true);
     }
   });
 
   byId('history-next').addEventListener('click', function () {
     if (historyAttempt && historyAttempt.hasNext) {
       historyPage += 1;
-      loadTransactionHistory();
+      loadTransactionHistory(true);
     }
   });
 
