@@ -1302,6 +1302,8 @@
   });
 
   byId('habit-add-open').addEventListener('click', function () {
+    setHabitScope(activeHabitTab === 'family' ? 'FAMILY' : 'PERSONAL');
+    updateHabitScopeFields();
     byId('habit-create').open = true;
     byId('habit-create').scrollIntoView({ behavior: 'smooth', block: 'center' });
     byId('habit-form-title').focus();
