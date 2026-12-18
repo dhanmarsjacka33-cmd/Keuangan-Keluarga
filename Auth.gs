@@ -88,6 +88,9 @@ function rpc(method, payload) {
   if (action === 'loginWithPassword') return loginWithPassword_(input);
 
   const user = authenticateAppSession_(input.authToken);
+  if (user.mustChangePassword && action !== 'changePassword' && action !== 'logout') {
+    throw new Error('PASSWORD_CHANGE_REQUIRED: Ganti kata sandi awal sebelum menggunakan aplikasi.');
+  }
   if (action === 'logout') {
     revokeAppSession_(input.authToken);
     return { ok: true, message: 'Sesi berhasil diakhiri.' };
@@ -208,7 +211,12 @@ function authenticateAppSession_(tokenValue) {
 
   const adminEmail = String(PropertiesService.getScriptProperties()
     .getProperty(KK_APP_CONFIG.adminEmailProperty) || '').trim().toLowerCase();
-  return { email: email, isAdmin: email === adminEmail };
+  return {
+    email: email,
+    isAdmin: email === adminEmail,
+    mustChangePassword: member.must_change_password === true ||
+      String(member.must_change_password).toLowerCase() === 'true'
+  };
 }
 
 function revokeAppSession_(tokenValue) {
