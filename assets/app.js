@@ -551,6 +551,7 @@
 
     byId('save').disabled = false;
     byId('goal-save').disabled = false;
+    byId('receivable-save').disabled = false;
     byId('refresh').disabled = false;
     setConnection('Aplikasi siap digunakan', 'Sesi keluarga terverifikasi dan data berhasil dimuat.', 'online');
     byId('backend-link').hidden = true;
