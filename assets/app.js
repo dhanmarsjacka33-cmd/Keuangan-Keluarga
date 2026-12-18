@@ -622,6 +622,9 @@
 
   // ----- Habit Keluarga -----
   var habitData = null;
+  var habitRequest = null;
+  var habitRequestDate = '';
+  var habitRequestVersion = 0;
   var editingHabitId = '';
   var habitSaving = new Set();
   var habitOrderSaving = new Set();
@@ -822,16 +825,28 @@
   function loadHabitData(options) {
     if (!data) return Promise.resolve();
     var silent = Boolean(options && options.silent);
-    if (!silent) setMessage('habit-message', 'Memuat kebiasaan keluarga...', false);
-    return rpc('getHabitData', { date: byId('habit-date').value || todayString() }).then(function (result) {
-      renderHabitData(result);
+    var requestedDate = byId('habit-date').value || todayString();
+    if (habitRequest && habitRequestDate === requestedDate) return habitRequest;
+
+    var requestVersion = ++habitRequestVersion;
+    habitRequestDate = requestedDate;
+    if (!silent) setMessage('habit-message',
+      habitData ? 'Memperbarui kebiasaan keluarga...' : 'Memuat kebiasaan keluarga...', false);
+
+    habitRequest = rpc('getHabitData', { date: requestedDate }).then(function (result) {
+      if (requestVersion === habitRequestVersion) renderHabitData(result);
     }).catch(function (error) {
-      if (!silent) {
-        setMessage('habit-message', error.message || 'Data Habit belum berhasil dimuat.', true);
-        byId('habit-own-list').innerHTML = '<p class="empty-state">Habit belum dapat dimuat. Periksa pendaftaran akun keluarga dan deployment backend.</p>';
-        byId('habit-shared-list').innerHTML = '<p class="empty-state">Data pasangan belum dapat dimuat.</p>';
+      if (requestVersion !== habitRequestVersion || silent) return;
+      setMessage('habit-message', error.message || 'Data Habit belum berhasil dimuat.', true);
+      byId('habit-own-list').innerHTML = '<p class="empty-state">Habit belum dapat dimuat. Periksa pendaftaran akun keluarga dan deployment backend.</p>';
+      byId('habit-shared-list').innerHTML = '<p class="empty-state">Data pasangan belum dapat dimuat.</p>';
+    }).finally(function () {
+      if (requestVersion === habitRequestVersion) {
+        habitRequest = null;
+        habitRequestDate = '';
       }
     });
+    return habitRequest;
   }
 
   function habitOrderProperty(listKey) {
