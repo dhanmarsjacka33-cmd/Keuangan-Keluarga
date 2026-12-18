@@ -604,8 +604,8 @@
   function habitOrderControlsHtml(listKey, id, index, total) {
     var saving = habitOrderSaving.has(listKey);
     return '<div class="habit-order-tools">' +
-      '<button type="button" class="habit-reorder-handle" draggable="true" data-habit-drag="' + listKey +
-        '" aria-label="Seret untuk menyusun urutan" title="Seret untuk menyusun urutan"' +
+      '<button type="button" class="habit-reorder-handle" data-habit-drag="' + listKey +
+        '" aria-label="Tekan lalu geser untuk menyusun urutan" title="Tekan lalu geser untuk menyusun urutan"' +
         (saving ? ' disabled' : '') + '>≡</button>' +
       '<span class="habit-order-moves">' +
         '<button type="button" data-habit-order-move="up" data-order-list="' + listKey + '" data-id="' + escapeHtml(id) +
@@ -878,54 +878,69 @@
       moveHabitOrderItem(listKey, button.getAttribute('data-id'), button.getAttribute('data-habit-order-move'));
     });
 
-    container.addEventListener('dragstart', function (event) {
+    var activePointerId = null;
+    var pointerStartY = 0;
+    var pointerMoved = false;
+
+    function finishPointerReorder(save) {
+      if (!draggedRow) return;
+      var row = draggedRow;
+      row.classList.remove('is-dragging');
+      draggedRow = null;
+      activePointerId = null;
+      if (save && pointerMoved) {
+        var ids = Array.prototype.map.call(container.querySelectorAll('[data-order-row="' + listKey + '"]'), function (item) {
+          return item.getAttribute('data-order-id');
+        });
+        persistHabitOrder(listKey, ids);
+      } else if (habitData) {
+        renderHabitData(habitData);
+      }
+      pointerMoved = false;
+    }
+
+    container.addEventListener('pointerdown', function (event) {
       var handle = event.target.closest('[data-habit-drag="' + listKey + '"]');
-      if (!handle || habitOrderSaving.has(listKey)) {
-        event.preventDefault();
-        return;
-      }
+      if (!handle || habitOrderSaving.has(listKey) || event.button !== 0) return;
       draggedRow = handle.closest('[data-order-row="' + listKey + '"]');
-      if (!draggedRow) {
-        event.preventDefault();
-        return;
-      }
+      if (!draggedRow) return;
+      activePointerId = event.pointerId;
+      pointerStartY = event.clientY;
+      pointerMoved = false;
       draggedRow.classList.add('is-dragging');
-      if (event.dataTransfer) {
-        event.dataTransfer.effectAllowed = 'move';
-        event.dataTransfer.setData('text/plain', draggedRow.getAttribute('data-order-id') || '');
+      if (handle.setPointerCapture) {
+        try { handle.setPointerCapture(event.pointerId); } catch (error) {}
       }
+      event.preventDefault();
     });
 
-    container.addEventListener('dragover', function (event) {
-      if (!draggedRow) return;
-      var target = event.target.closest('[data-order-row="' + listKey + '"]');
-      if (!target || target === draggedRow) return;
-      event.preventDefault();
+    container.addEventListener('pointermove', function (event) {
+      if (!draggedRow || activePointerId !== event.pointerId) return;
+      if (Math.abs(event.clientY - pointerStartY) > 4) pointerMoved = true;
+      if (!pointerMoved) return;
+      var underPointer = document.elementFromPoint(event.clientX, event.clientY);
+      var target = underPointer && underPointer.closest('[data-order-row="' + listKey + '"]');
+      if (!target || target === draggedRow || !container.contains(target)) return;
       var rect = target.getBoundingClientRect();
       var after = event.clientY > rect.top + rect.height / 2;
       if (after) {
-        if (target.nextSibling !== draggedRow) container.insertBefore(draggedRow, target.nextSibling);
-      } else if (draggedRow.nextSibling !== target) {
+        if (target.nextElementSibling !== draggedRow) container.insertBefore(draggedRow, target.nextElementSibling);
+      } else if (draggedRow.nextElementSibling !== target) {
         container.insertBefore(draggedRow, target);
       }
     });
 
-    container.addEventListener('drop', function (event) {
-      if (!draggedRow) return;
-      event.preventDefault();
-      var ids = Array.prototype.map.call(container.querySelectorAll('[data-order-row="' + listKey + '"]'), function (row) {
-        return row.getAttribute('data-order-id');
-      });
-      draggedRow.classList.remove('is-dragging');
-      draggedRow = null;
-      persistHabitOrder(listKey, ids);
+    container.addEventListener('pointerup', function (event) {
+      if (activePointerId !== event.pointerId) return;
+      finishPointerReorder(true);
     });
-
-    container.addEventListener('dragend', function () {
-      if (!draggedRow) return;
-      draggedRow.classList.remove('is-dragging');
-      draggedRow = null;
-      if (habitData) renderHabitData(habitData);
+    container.addEventListener('pointercancel', function (event) {
+      if (activePointerId !== event.pointerId) return;
+      finishPointerReorder(false);
+    });
+    container.addEventListener('lostpointercapture', function (event) {
+      if (activePointerId !== event.pointerId) return;
+      finishPointerReorder(false);
     });
   }
 
