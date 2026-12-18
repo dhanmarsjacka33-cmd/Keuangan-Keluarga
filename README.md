@@ -4,7 +4,7 @@ Aplikasi keuangan keluarga dengan **GitHub Pages sebagai frontend**, **Google Ap
 
 ## Arsitektur
 - Frontend: halaman statis HTML, CSS, dan JavaScript yang diterbitkan melalui GitHub Pages.
-- Backend: Google Apps Script. GAS menangani identitas akun Google, pemeriksaan allowlist, validasi transaksi, saldo, dan penyimpanan.
+- Backend: Google Apps Script. GAS menangani login email/kata sandi anggota keluarga, sesi aplikasi, validasi transaksi, saldo, dan penyimpanan.
 - Database: Google Sheets, diakses hanya dari GAS.
 - Komunikasi frontend-backend: jembatan iframe GAS + `postMessage` yang memanggil satu endpoint RPC ber-allowlist. Frontend tidak memakai `fetch()` langsung ke Content Service dan tidak menggunakan JSONP untuk data keuangan.
 - Source control: GitHub.\n- Riwayat transaksi: pencarian dan filter dikerjakan di backend, dengan pagination.
@@ -28,7 +28,7 @@ Transfer antar akun hanya memindahkan alokasi uang, tidak dihitung sebagai pemas
 - `TESTING.md` — skenario uji sebelum dipakai dengan data sebenarnya.
 
 ## Catatan keamanan
-Jangan masukkan ID spreadsheet, token, password, email pribadi, atau data transaksi ke GitHub. URL deployment GAS di `assets/config.js` memang terlihat oleh pengunjung website; URL itu bukan kredensial. Akses data tetap wajib diperiksa ulang oleh GAS berdasarkan akun Google yang diizinkan.
+Jangan masukkan ID spreadsheet, token, password, email pribadi, atau data transaksi ke GitHub. URL deployment GAS di `assets/config.js` memang terlihat oleh pengunjung website; URL itu bukan kredensial. Akses data tetap wajib diperiksa ulang oleh GAS berdasarkan sesi aplikasi yang valid dan akun anggota keluarga yang aktif. Kata sandi awal hanya diberikan melalui inisialisasi admin, tidak disimpan sebagai teks biasa, dan wajib diganti saat login pertama.
 
 GitHub Pages adalah website publik. Jangan meletakkan data keluarga di frontend atau di file repository. Bila akun GitHub menggunakan paket Free, repository untuk GitHub Pages harus public; source code website akan dapat dibaca publik. Pertimbangkan hal ini sebelum mengaktifkan Pages.
 
