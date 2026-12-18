@@ -670,10 +670,13 @@
     return Array.isArray(habit.frequencyDays) && habit.frequencyDays.length > 0;
   }
 
-  function habitWeekdayLabel(dateValue) {
+  function habitWeekdayNumber(dateValue) {
     var parts = String(dateValue).split('-').map(Number);
-    var weekday = new Date(parts[0], parts[1] - 1, parts[2]).getDay() || 7;
-    return habitDayNames[weekday];
+    return new Date(parts[0], parts[1] - 1, parts[2]).getDay() || 7;
+  }
+
+  function habitWeekdayLabel(dateValue) {
+    return habitDayNames[habitWeekdayNumber(dateValue)];
   }
 
   function habitWeekDateNumber(dateValue) {
@@ -739,8 +742,7 @@
   }
 
   function habitDayCellHtml(habit, dateValue, scope, mine) {
-    if (!(habit.frequencyDays || []).includes(Number(habitWeekdayNumber(dateValue) === 'Min' ? 7 :
-        ({ Sen: 1, Sel: 2, Rab: 3, Kam: 4, Jum: 5, Sab: 6 }[habitWeekdayLabel(dateValue)])))) {
+    if (!(habit.frequencyDays || []).includes(habitWeekdayNumber(dateValue))) {
       return '<span class="habit-week-not-scheduled" aria-label="Tidak dijadwalkan">·</span>';
     }
     var completion = habit.completions && habit.completions[dateValue];
