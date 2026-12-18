@@ -51,3 +51,11 @@ Status: pengguna sudah berhasil menghubungkan frontend GitHub Pages dengan backe
 10. Pastikan transaksi transfer yang dibatalkan menghasilkan transfer pembalik sehingga total kekayaan keluarga tidak berubah.
 11. Pastikan pengeluaran yang dibatalkan menambah kembali saldo akun sumber; pemasukan yang dibatalkan mengurangi kembali saldo akun penerima.
 12. Lakukan pengujian terlebih dahulu pada data dummy atau salinan spreadsheet. Jangan menguji koreksi/pembatalan pertama kali pada transaksi keluarga yang belum diverifikasi.
+
+## Database pelanggan
+
+- [ ] Simpan pelanggan baru dengan nama dan nomor WhatsApp yang valid.
+- [ ] Pastikan nomor WhatsApp yang sudah terdaftar tidak membuat pelanggan ganda.
+- [ ] Pilih pelanggan tersimpan saat mencatat piutang; nama dan WhatsApp harus terisi otomatis.
+- [ ] Pastikan riwayat piutang lama muncul pada pelanggan yang cocok dan saldo piutang tidak berubah.
+- [ ] Pastikan riwayat pembelian dan total pembayaran per pelanggan sesuai dengan daftar piutang.
