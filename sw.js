@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'keuangan-keluarga-pwa-20261218-loop4';
+const CACHE_NAME = 'keuangan-keluarga-pwa-20261220-cashsale1';
 const APP_SHELL = [
   './',
   './index.html',
   './assets/config.js',
-  './assets/styles.css?v=20261218-loop4',
-  './assets/app.js?v=20261218-loop4',
+  './assets/styles.css?v=20261220-cashsale1',
+  './assets/app.js?v=20261220-cashsale1',
   './manifest.webmanifest',
   './assets/icon-192.png',
   './assets/icon-512.png'

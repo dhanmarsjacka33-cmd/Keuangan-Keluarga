@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261218-loop4">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261220-cashsale1">
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -110,11 +110,14 @@
           <button type="button" class="type-button" data-type="TRANSFER" aria-pressed="false">
             <span class="type-symbol transfer-symbol" aria-hidden="true">⇄</span><span>Transfer</span>
           </button>
+          <button type="button" class="type-button" data-type="CASH_SALE" aria-pressed="false">
+            <span class="type-symbol cash-sale-symbol" aria-hidden="true">Rp</span><span>Penjualan tunai</span>
+          </button>
         </div>
 
         <form id="tx-form" class="quick-form">
           <input id="type" type="hidden" value="EXPENSE">
-          <label class="amount-label" for="amount">Nominal transaksi</label>
+          <label id="amount-label" class="amount-label" for="amount">Nominal transaksi</label>
           <div class="amount-field">
             <span aria-hidden="true">Rp</span>
             <input id="amount" type="text" inputmode="numeric" autocomplete="off" required placeholder="0" aria-label="Nominal dalam rupiah">
@@ -124,6 +127,14 @@
             <button type="button" data-amount="20000">20 rb</button>
             <button type="button" data-amount="50000">50 rb</button>
             <button type="button" data-amount="100000">100 rb</button>
+          </div>
+
+          <div id="cash-sale-fields" class="cash-sale-fields" hidden>
+            <label for="cash-sale-cost">Modal barang / biaya produk (Rp)
+              <input id="cash-sale-cost" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="cash-sale-note">
+            </label>
+            <p id="cash-sale-note" class="cash-sale-note">Modal ini disimpan sebagai rincian perhitungan laba/rugi, bukan pengeluaran baru. Catat pembelian stok satu kali saat uang benar-benar dibayarkan.</p>
+            <p class="cash-sale-profit" aria-live="polite"><span id="cash-sale-result-label">Estimasi laba kotor</span>: <strong id="cash-sale-profit-value">Rp0</strong></p>
           </div>
 
           <div id="from-wrap" class="field-block">
@@ -495,6 +506,6 @@
   </div>
 
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261218-loop4"></script>
+  <script src="./assets/app.js?v=20261220-cashsale1"></script>
 </body>
 </html>

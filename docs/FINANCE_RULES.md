@@ -22,6 +22,13 @@ Target tabungan bukan saldo tambahan. Memindahkan uang ke tabungan adalah transf
 ## Modal dagang
 Modal Dagang adalah kelompok saldo yang dialokasikan untuk usaha. Omzet tidak sama dengan laba. Pencatatan piutang penjualan tersedia pada modul Piutang Modal Dagang. Persediaan dan laporan laba rugi masih memerlukan modul terpisah.
 
+### Penjualan tunai
+- Penjualan tunai dicatat sebagai transaksi pemasukan sebesar **harga jual penuh** ke akun tempat uang benar-benar diterima. Secara default, formulir memilih Modal Dagang; pengguna dapat memilih akun penerima lain bila uang masuk ke akun tersebut.
+- Formulir juga menyimpan modal barang sebagai rincian pada keterangan transaksi dan menampilkan selisih harga jual dengan modal sebagai estimasi laba/rugi kotor.
+- Modal barang pada formulir penjualan tunai **tidak membuat transaksi pengeluaran baru dan tidak mengurangi saldo lagi**. Pembelian stok hanya dicatat sebagai pengeluaran ketika uang benar-benar dibayarkan; jangan mengurangkan modal yang sama dua kali.
+- Catatan penjualan tunai tetap memakai transaksi INCOME biasa agar saldo akun mencerminkan uang yang benar-benar diterima. Rincian harga jual, modal, dan estimasi laba/rugi terlihat di riwayat transaksi.
+- Formulir ini bukan sistem persediaan atau laporan laba-rugi penuh; perhitungan persediaan dan HPP lintas stok memerlukan modul tersendiri.
+
 ## Piutang Modal Dagang
 - Penjualan kredit disimpan sebagai piutang dan **tidak** menambah pemasukan, saldo Modal Dagang, atau saldo kas pada saat penjualan.
 - Setiap pembayaran piutang dicatat sebagai transaksi pemasukan pada tanggal uang diterima dan menambah akun penerima yang dipilih.
