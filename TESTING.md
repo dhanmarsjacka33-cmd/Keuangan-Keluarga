@@ -24,6 +24,16 @@ Gunakan data dummy, bukan saldo keluarga sebenarnya.
 
 Status: pengguna sudah berhasil menghubungkan frontend GitHub Pages dengan backend Apps Script. Fitur riwayat lengkap, koreksi, pembatalan, dan migrasi kolom request_id pada versi ini baru selesai di source code GitHub; fitur tersebut belum diuji langsung di Apps Script sampai file backend diperbarui dan deployment versi baru diterbitkan. Uji dahulu dengan data dummy atau salinan spreadsheet.
 
+## Penjualan tunai Modal Dagang
+
+1. Pilih jenis **Penjualan tunai**. Pastikan akun penerima otomatis memilih Modal Dagang bila tersedia dan kategori pemasukan memilih Pendapatan Usaha.
+2. Masukkan harga jual Rp100.000 dan modal barang Rp70.000. Pastikan perkiraan laba kotor menampilkan Rp30.000.
+3. Simpan transaksi. Pastikan hanya satu transaksi INCOME Rp100.000 yang dibuat pada akun penerima; saldo akun bertambah Rp100.000, bukan Rp30.000.
+4. Periksa riwayat. Keterangan harus memuat harga jual Rp100.000, modal barang Rp70.000, dan laba kotor Rp30.000.
+5. Pastikan modal barang tidak menimbulkan transaksi EXPENSE kedua. Bila pembelian stok sudah dicatat sebagai pengeluaran saat pembayaran, jangan mencatat modal yang sama lagi ketika barang terjual.
+6. Uji penjualan rugi (modal lebih besar daripada harga jual), modal nol, modal kosong, penerimaan ke akun selain Modal Dagang, serta koreksi transaksi penjualan tunai.
+7. Ulangi alur pemasukan biasa, pengeluaran, dan transfer untuk memastikan perilaku lama tidak berubah.
+
 ## Piutang Modal Dagang dan pengakuan pemasukan saat pembayaran (aturan B)
 
 1. Terapkan skema baru. Pastikan tabel `RECEIVABLES` terbentuk dan kolom `receivable_id` ditambahkan di ujung tabel `TRANSACTIONS`; data dan kolom lama harus tetap utuh.
