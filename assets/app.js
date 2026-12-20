@@ -633,7 +633,7 @@
     byId('type').value = isCashSale ? 'CASH_SALE' : row.type;
     if (row.type !== 'INCOME') byId('from').value = row.fromAccountId;
     if (row.type !== 'EXPENSE') byId('to').value = row.toAccountId;
-    if (row.type !== 'TRANSFER') preferences.categories['INCOME' === row.type ? 'INCOME' : row.type] = row.categoryId;
+    if (row.type !== 'TRANSFER') preferences.categories[row.type] = row.categoryId;
     updateTransactionFields();
     byId('amount').value = formatRupiahInput(row.amount);
     byId('cash-sale-cost').value = isCashSale ? formatRupiahInput(parseRupiahInput(saleCostMatch[1])) : '';
