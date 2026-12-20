@@ -69,7 +69,7 @@
     try {
       var saved = JSON.parse(localStorage.getItem('kk_form_preferences_v1') || '{}');
       return {
-        type: ['INCOME', 'EXPENSE', 'TRANSFER'].includes(saved.type) ? saved.type : 'EXPENSE',
+        type: ['INCOME', 'EXPENSE', 'TRANSFER', 'CASH_SALE'].includes(saved.type) ? saved.type : 'EXPENSE',
         fromAccountId: String(saved.fromAccountId || ''),
         toAccountId: String(saved.toAccountId || ''),
         categories: saved.categories && typeof saved.categories === 'object' ? saved.categories : {}
@@ -83,8 +83,9 @@
     preferences.type = byId('type').value;
     preferences.fromAccountId = byId('from').value;
     preferences.toAccountId = byId('to').value;
-    if (preferences.type !== 'TRANSFER' && byId('category').value) {
-      preferences.categories[preferences.type] = byId('category').value;
+    var categoryType = preferences.type === 'CASH_SALE' ? 'INCOME' : preferences.type;
+    if (categoryType !== 'TRANSFER' && byId('category').value) {
+      preferences.categories[categoryType] = byId('category').value;
     }
     try { localStorage.setItem('kk_form_preferences_v1', JSON.stringify(preferences)); } catch (error) {}
   }
@@ -112,6 +113,7 @@
     byId('category').disabled = busy;
     byId('date').disabled = busy;
     byId('description').disabled = busy;
+    byId('cash-sale-cost').disabled = busy;
     byId('save').disabled = busy || !data;
     byId('cancel-edit').disabled = busy;
     document.querySelectorAll('.type-button').forEach(function (button) {
@@ -459,19 +461,40 @@
     });
   }
 
+  function updateCashSalePreview() {
+    var salePrice = parseRupiahInput(byId('amount').value);
+    var costText = byId('cash-sale-cost').value;
+    var cost = parseRupiahInput(costText);
+    var difference = salePrice - cost;
+    byId('cash-sale-result-label').textContent = difference < 0 ? 'Estimasi rugi kotor' : 'Estimasi laba kotor';
+    byId('cash-sale-profit-value').textContent = money(Math.abs(difference));
+  }
+
   function updateTransactionFields() {
     if (!data) return;
-    var type = byId('type').value;
+    var selectedType = byId('type').value;
+    var type = selectedType === 'CASH_SALE' ? 'INCOME' : selectedType;
+    var isCashSale = selectedType === 'CASH_SALE';
     var categorySelect = byId('category');
     var oldCategory = preferences.categories[type] || '';
+    if (isCashSale) {
+      var businessIncomeCategory = (data.categories || []).find(function (category) {
+        return category.type === 'INCOME' && String(category.name || '').trim().toLowerCase() === 'pendapatan usaha';
+      });
+      if (businessIncomeCategory) oldCategory = businessIncomeCategory.id;
+    }
     byId('from-wrap').hidden = type === 'INCOME';
     byId('to-wrap').hidden = type === 'EXPENSE';
     byId('category-wrap').hidden = type === 'TRANSFER';
+    byId('cash-sale-fields').hidden = !isCashSale;
+    byId('cash-sale-cost').required = isCashSale;
+    byId('amount-label').textContent = isCashSale ? 'Harga jual / uang diterima' : 'Nominal transaksi';
     byId('from').required = type !== 'INCOME';
     byId('to').required = type !== 'EXPENSE';
     byId('category').required = type !== 'TRANSFER';
     byId('from-label').textContent = type === 'TRANSFER' ? 'Pindahkan uang dari' : 'Uang diambil dari';
-    byId('to-label').textContent = type === 'TRANSFER' ? 'Pindahkan uang ke' : 'Uang masuk ke';
+    byId('to-label').textContent = selectedType === 'CASH_SALE' ? 'Uang penjualan diterima ke' :
+      (type === 'TRANSFER' ? 'Pindahkan uang ke' : 'Uang masuk ke');
     categorySelect.innerHTML = (data.categories || []).filter(function (category) {
       return category.type === type;
     }).map(function (category) {
@@ -482,6 +505,7 @@
     })) categorySelect.value = oldCategory;
     categorySelect.setAttribute('data-type', type);
     updateTypeButtons();
+    updateCashSalePreview();
     savePreferences();
   }
 
@@ -523,7 +547,11 @@
     if ((data.accounts || []).some(function (a) { return a.id === previousFrom; })) byId('from').value = previousFrom;
     else if ((data.accounts || []).length) byId('from').value = data.accounts[0].id;
     if ((data.accounts || []).some(function (a) { return a.id === previousTo; })) byId('to').value = previousTo;
-    else if ((data.accounts || []).length > 1) byId('to').value = data.accounts[1].id;
+    else if (byId('type').value === 'CASH_SALE' && !preferences.toAccountId) {
+      var defaultBusinessAccount = (data.accounts || []).find(function (a) { return a.type === 'BUSINESS_CAPITAL'; });
+      if (defaultBusinessAccount) byId('to').value = defaultBusinessAccount.id;
+      else if ((data.accounts || []).length) byId('to').value = data.accounts[0].id;
+    } else if ((data.accounts || []).length > 1) byId('to').value = data.accounts[1].id;
     else if ((data.accounts || []).length) byId('to').value = data.accounts[0].id;
 
     updateTransactionFields();
@@ -600,14 +628,18 @@
     byId('cancel-edit').hidden = false;
     document.querySelectorAll('.type-button').forEach(function (button) { button.disabled = true; });
 
-    byId('type').value = row.type;
+    var saleCostMatch = String(row.description || '').match(/^Penjualan tunai · Harga jual .*? · Modal barang Rp([\d.]+) · (?:Laba|Rugi) kotor [^·]+(?: · (.*))?$/);
+    var isCashSale = row.type === 'INCOME' && Boolean(saleCostMatch);
+    byId('type').value = isCashSale ? 'CASH_SALE' : row.type;
     if (row.type !== 'INCOME') byId('from').value = row.fromAccountId;
     if (row.type !== 'EXPENSE') byId('to').value = row.toAccountId;
-    if (row.type !== 'TRANSFER') preferences.categories[row.type] = row.categoryId;
+    if (row.type !== 'TRANSFER') preferences.categories['INCOME' === row.type ? 'INCOME' : row.type] = row.categoryId;
     updateTransactionFields();
     byId('amount').value = formatRupiahInput(row.amount);
+    byId('cash-sale-cost').value = isCashSale ? formatRupiahInput(parseRupiahInput(saleCostMatch[1])) : '';
     byId('date').value = row.date;
-    byId('description').value = row.description || '';
+    byId('description').value = isCashSale ? (saleCostMatch[2] || '') : (row.description || '');
+    updateCashSalePreview();
     var optional = document.querySelector('.optional-fields');
     if (optional) optional.open = true;
     setMessage('tx-message', 'Mode koreksi: transaksi lama tetap tersimpan dan akan dibuatkan catatan pembalik.', false);
@@ -622,8 +654,10 @@
     byId('cancel-edit').hidden = true;
     document.querySelectorAll('.type-button').forEach(function (button) { button.disabled = false; });
     byId('amount').value = '';
+    byId('cash-sale-cost').value = '';
     byId('description').value = '';
     byId('date').value = todayString();
+    updateCashSalePreview();
   }
 
   function refreshAfterLedgerChange(successMessage) {
@@ -1343,12 +1377,21 @@
     button.addEventListener('click', function () {
       if (editingTransactionId) return;
       var previousType = byId('type').value;
-      if (previousType !== 'TRANSFER' && byId('category').value) {
-        preferences.categories[previousType] = byId('category').value;
+      var previousCategoryType = previousType === 'CASH_SALE' ? 'INCOME' : previousType;
+      if (previousCategoryType !== 'TRANSFER' && byId('category').value) {
+        preferences.categories[previousCategoryType] = byId('category').value;
       }
-      byId('type').value = button.getAttribute('data-type');
+      var nextType = button.getAttribute('data-type');
+      byId('type').value = nextType;
       updateTransactionFields();
-      if (byId('type').value === 'TRANSFER' && byId('from').value === byId('to').value) {
+      if (nextType === 'CASH_SALE') {
+        var businessAccount = (data.accounts || []).find(function (account) {
+          return account.type === 'BUSINESS_CAPITAL';
+        });
+        if (businessAccount) byId('to').value = businessAccount.id;
+        savePreferences();
+      }
+      if (nextType === 'TRANSFER' && byId('from').value === byId('to').value) {
         selectDifferentDestination();
       }
       setMessage('tx-message', '', false);
@@ -1358,6 +1401,13 @@
   byId('amount').addEventListener('input', function () {
     var formatted = formatRupiahInput(this.value);
     if (this.value !== formatted) this.value = formatted;
+    updateCashSalePreview();
+  });
+
+  byId('cash-sale-cost').addEventListener('input', function () {
+    var formatted = formatRupiahInput(this.value);
+    if (this.value !== formatted) this.value = formatted;
+    updateCashSalePreview();
   });
 
   document.querySelectorAll('[data-amount]').forEach(function (button) {
@@ -1375,7 +1425,8 @@
   });
   byId('to').addEventListener('change', savePreferences);
   byId('category').addEventListener('change', function () {
-    preferences.categories[byId('type').value] = byId('category').value;
+    var categoryType = byId('type').value === 'CASH_SALE' ? 'INCOME' : byId('type').value;
+    preferences.categories[categoryType] = byId('category').value;
     savePreferences();
   });
 
@@ -1388,12 +1439,25 @@
     event.preventDefault();
     if (!data) return;
 
-    var type = byId('type').value;
+    var selectedType = byId('type').value;
+    var isCashSale = selectedType === 'CASH_SALE';
+    var type = isCashSale ? 'INCOME' : selectedType;
     var amount = parseRupiahInput(byId('amount').value);
     if (!Number.isSafeInteger(amount) || amount <= 0) {
-      setMessage('tx-message', 'Masukkan nominal rupiah yang valid.', true);
+      setMessage('tx-message', isCashSale ? 'Masukkan harga jual yang valid.' : 'Masukkan nominal rupiah yang valid.', true);
       byId('amount').focus();
       return;
+    }
+
+    var cost = 0;
+    if (isCashSale) {
+      var costText = byId('cash-sale-cost').value.trim();
+      cost = parseRupiahInput(costText);
+      if (!costText || !Number.isSafeInteger(cost) || cost < 0) {
+        setMessage('tx-message', 'Masukkan modal barang yang valid. Isi 0 jika tidak ada modal.', true);
+        byId('cash-sale-cost').focus();
+        return;
+      }
     }
     if ((type === 'EXPENSE' || type === 'TRANSFER') && !byId('from').value) {
       setMessage('tx-message', 'Pilih akun sumber dana.', true);
@@ -1408,6 +1472,15 @@
       return;
     }
 
+    var description = byId('description').value.trim();
+    if (isCashSale) {
+      var difference = amount - cost;
+      var resultText = difference < 0 ? 'Rugi kotor ' + money(Math.abs(difference)) : 'Laba kotor ' + money(difference);
+      var saleSummary = 'Penjualan tunai · Harga jual ' + money(amount) +
+        ' · Modal barang ' + money(cost) + ' · ' + resultText;
+      description = [saleSummary, description.slice(0, 300)].filter(Boolean).join(' · ').slice(0, 500);
+    }
+
     var payload = {
       type: type,
       amount: amount,
@@ -1415,7 +1488,7 @@
       fromAccountId: type === 'INCOME' ? '' : byId('from').value,
       toAccountId: type === 'EXPENSE' ? '' : byId('to').value,
       categoryId: type === 'TRANSFER' ? '' : byId('category').value,
-      description: byId('description').value
+      description: description
     };
 
     var actionKey = editingTransactionId ? 'correct:' + editingTransactionId : 'create';
@@ -1437,16 +1510,21 @@
       if (wasCorrection) clearCorrectionMode();
       else {
         byId('amount').value = '';
+        byId('cash-sale-cost').value = '';
         byId('description').value = '';
         byId('date').value = todayString();
+        updateCashSalePreview();
       }
       historyPage = 1;
       byId('save-label').textContent = 'Catat transaksi';
       setTransactionFormBusy(false);
       byId('amount').focus();
-      refreshAfterLedgerChange(wasCorrection ?
-        '✓ Koreksi tersimpan. Transaksi lama tetap tercatat dengan jejak pembalik.' :
-        '✓ Tersimpan. Saldo dan riwayat sedang diperbarui.');
+      var successMessage = wasCorrection
+        ? '✓ Koreksi tersimpan. Transaksi lama tetap tercatat dengan jejak pembalik.'
+        : (isCashSale
+          ? '✓ Penjualan tunai tersimpan. Saldo akun penerima bertambah sebesar harga jual; modal barang hanya disimpan sebagai rincian agar tidak dihitung dua kali.'
+          : '✓ Tersimpan. Saldo dan riwayat sedang diperbarui.');
+      refreshAfterLedgerChange(successMessage);
     }).catch(function (error) {
       byId('save-label').textContent = editingTransactionId ? 'Simpan koreksi' : 'Catat transaksi';
       setTransactionFormBusy(false);
