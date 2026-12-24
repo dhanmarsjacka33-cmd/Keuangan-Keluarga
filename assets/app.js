@@ -502,7 +502,7 @@
     byId('amount-label').textContent = isCashSale ? 'Harga jual / uang diterima' : 'Nominal transaksi';
     byId('from').required = type !== 'INCOME';
     byId('to').required = type !== 'EXPENSE';
-    byId('category').required = type !== 'TRANSFER';
+    byId('category').required = type !== 'TRANSFER' && !isCashSale;
     byId('from-label').textContent = type === 'TRANSFER' ? 'Pindahkan uang dari' : 'Uang diambil dari';
     byId('to-label').textContent = selectedType === 'CASH_SALE' ? 'Uang penjualan diterima ke' :
       (type === 'TRANSFER' ? 'Pindahkan uang ke' : 'Uang masuk ke');
