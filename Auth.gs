@@ -139,6 +139,7 @@ function rpc(method, payload) {
       case 'createCustomer': return createCustomer(safePayload);
       case 'recordReceivablePayment': return recordReceivablePayment(safePayload);
       case 'createTransaction': return createTransaction(safePayload);
+      case 'createCashSale': return createCashSale(safePayload);
       case 'createSavingGoal': return createSavingGoal(safePayload);
       case 'getTransactionHistory': return getTransactionHistory(safePayload);
       case 'cancelTransaction': return cancelTransaction(safePayload);
