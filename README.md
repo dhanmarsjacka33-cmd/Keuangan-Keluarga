@@ -15,8 +15,8 @@ Kas Keluarga = Dompet Suami + Dompet Istri + seluruh Tabungan + Modal Dagang. Ka
 
 Transfer antar akun hanya memindahkan alokasi uang, tidak dihitung sebagai pemasukan atau pengeluaran. Setiap tujuan tabungan memiliki akun saldo sendiri.
 
-## Piutang Modal Dagang
-Penjualan yang belum lunas dapat dicatat bersama nama dan nomor WhatsApp pelanggan. Sesuai aturan pengakuan kas yang dipilih, penjualan kredit belum menjadi pemasukan dan tidak mengubah saldo akun. Setiap pembayaran yang benar-benar diterima dicatat sebagai pemasukan pada akun tujuan, sementara sisa piutang dihitung otomatis. Pengingat WhatsApp membuka pesan penagihan yang sudah diisi otomatis.
+## Penjualan tunai dan Piutang Modal Dagang
+Penjualan tunai menggunakan satu formulir yang otomatis membuat pemasukan sebesar harga jual dan pengeluaran modal barang pada akun sumber yang dipilih; kedua catatan disimpan bersama dan dibatalkan sebagai satu kesatuan. Penjualan yang belum lunas dapat dicatat bersama nama dan nomor WhatsApp pelanggan. Sesuai aturan pengakuan kas yang dipilih, penjualan kredit belum menjadi pemasukan dan tidak mengubah saldo akun. Setiap pembayaran yang benar-benar diterima dicatat sebagai pemasukan pada akun tujuan, sementara sisa piutang dihitung otomatis. Pengingat WhatsApp membuka pesan penagihan yang sudah diisi otomatis.
 
 Backend piutang berada di `Receivables.gs`. Skema database menambahkan tabel `RECEIVABLES` dan kolom `receivable_id` di akhir tabel `TRANSACTIONS` secara aditif, tanpa menghapus atau menulis ulang data transaksi lama.
 

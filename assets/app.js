@@ -72,6 +72,7 @@
         type: ['INCOME', 'EXPENSE', 'TRANSFER', 'CASH_SALE'].includes(saved.type) ? saved.type : 'EXPENSE',
         fromAccountId: String(saved.fromAccountId || ''),
         toAccountId: String(saved.toAccountId || ''),
+        cashSaleCostAccountId: String(saved.cashSaleCostAccountId || ''),
         categories: saved.categories && typeof saved.categories === 'object' ? saved.categories : {}
       };
     } catch (error) {
@@ -83,6 +84,7 @@
     preferences.type = byId('type').value;
     preferences.fromAccountId = byId('from').value;
     preferences.toAccountId = byId('to').value;
+    preferences.cashSaleCostAccountId = byId('cash-sale-from').value;
     var categoryType = preferences.type === 'CASH_SALE' ? 'INCOME' : preferences.type;
     if (categoryType !== 'TRANSFER' && byId('category').value) {
       preferences.categories[categoryType] = byId('category').value;
@@ -114,6 +116,7 @@
     byId('date').disabled = busy;
     byId('description').disabled = busy;
     byId('cash-sale-cost').disabled = busy;
+    byId('cash-sale-from').disabled = busy;
     byId('save').disabled = busy || !data;
     byId('cancel-edit').disabled = busy;
     document.querySelectorAll('.type-button').forEach(function (button) {
@@ -247,13 +250,19 @@
     var badge = '';
     if (row.isCancelled) badge = '<span class="history-badge is-warning">SUDAH DIBATALKAN / DIKOREKSI</span>';
     else if (row.isReversal) badge = '<span class="history-badge is-success">CATATAN PEMBALIK</span>';
+    else if (row.isLinkedCashSale) badge = '<span class="history-badge">TERKAIT PENJUALAN TUNAI</span>';
     else if (row.type === 'OPENING_BALANCE') badge = '<span class="history-badge">SALDO AWAL</span>';
 
     var actions = '';
-    if (includeActions && row.canModify) {
+    if (includeActions && (row.canModify || row.canCorrect || row.canCancel)) {
       actions = '<div class="history-actions">' +
-        '<button type="button" data-action="correct" data-id="' + escapeHtml(row.transactionId) + '">Koreksi</button>' +
-        '<button type="button" class="danger" data-action="cancel" data-id="' + escapeHtml(row.transactionId) + '">Batalkan</button>' +
+        ((row.canCorrect || row.canModify)
+          ? '<button type="button" data-action="correct" data-id="' + escapeHtml(row.transactionId) + '">Koreksi</button>'
+          : '') +
+        ((row.canCancel || row.canModify)
+          ? '<button type="button" class="danger" data-action="cancel" data-id="' + escapeHtml(row.transactionId) + '">' +
+            (row.isLinkedCashSale ? 'Batalkan penjualan' : 'Batalkan') + '</button>'
+          : '') +
         '</div>';
     }
 
@@ -485,13 +494,15 @@
     }
     byId('from-wrap').hidden = type === 'INCOME';
     byId('to-wrap').hidden = type === 'EXPENSE';
-    byId('category-wrap').hidden = type === 'TRANSFER';
+    byId('category-wrap').hidden = type === 'TRANSFER' || isCashSale;
     byId('cash-sale-fields').hidden = !isCashSale;
     byId('cash-sale-cost').required = isCashSale;
+    byId('cash-sale-from-wrap').hidden = !isCashSale;
+    byId('cash-sale-from').required = isCashSale;
     byId('amount-label').textContent = isCashSale ? 'Harga jual / uang diterima' : 'Nominal transaksi';
     byId('from').required = type !== 'INCOME';
     byId('to').required = type !== 'EXPENSE';
-    byId('category').required = type !== 'TRANSFER';
+    byId('category').required = type !== 'TRANSFER' && !isCashSale;
     byId('from-label').textContent = type === 'TRANSFER' ? 'Pindahkan uang dari' : 'Uang diambil dari';
     byId('to-label').textContent = selectedType === 'CASH_SALE' ? 'Uang penjualan diterima ke' :
       (type === 'TRANSFER' ? 'Pindahkan uang ke' : 'Uang masuk ke');
@@ -544,6 +555,14 @@
     }).join('');
     byId('from').innerHTML = accountOptions;
     byId('to').innerHTML = accountOptions;
+    byId('cash-sale-from').innerHTML = accountOptions;
+    if ((data.accounts || []).some(function (a) { return a.id === preferences.cashSaleCostAccountId; })) {
+      byId('cash-sale-from').value = preferences.cashSaleCostAccountId;
+    } else {
+      var defaultCostAccount = (data.accounts || []).find(function (a) { return a.type === 'BUSINESS_CAPITAL'; });
+      if (defaultCostAccount) byId('cash-sale-from').value = defaultCostAccount.id;
+      else if ((data.accounts || []).length) byId('cash-sale-from').value = data.accounts[0].id;
+    }
     if ((data.accounts || []).some(function (a) { return a.id === previousFrom; })) byId('from').value = previousFrom;
     else if ((data.accounts || []).length) byId('from').value = data.accounts[0].id;
     if ((data.accounts || []).some(function (a) { return a.id === previousTo; })) byId('to').value = previousTo;
@@ -1388,7 +1407,10 @@
         var businessAccount = (data.accounts || []).find(function (account) {
           return account.type === 'BUSINESS_CAPITAL';
         });
-        if (businessAccount) byId('to').value = businessAccount.id;
+        if (businessAccount) {
+          byId('to').value = businessAccount.id;
+          if (!preferences.cashSaleCostAccountId) byId('cash-sale-from').value = businessAccount.id;
+        }
         savePreferences();
       }
       if (nextType === 'TRANSFER' && byId('from').value === byId('to').value) {
@@ -1424,6 +1446,7 @@
     savePreferences();
   });
   byId('to').addEventListener('change', savePreferences);
+  byId('cash-sale-from').addEventListener('change', savePreferences);
   byId('category').addEventListener('change', function () {
     var categoryType = byId('type').value === 'CASH_SALE' ? 'INCOME' : byId('type').value;
     preferences.categories[categoryType] = byId('category').value;
@@ -1503,7 +1526,18 @@
     setMessage('tx-message', '', false);
     savePreferences();
 
-    var action = editingTransactionId ? 'correctTransaction' : 'createTransaction';
+    var action = editingTransactionId ? 'correctTransaction' : (isCashSale ? 'createCashSale' : 'createTransaction');
+    if (isCashSale && !editingTransactionId) {
+      payload = {
+        saleAmount: amount,
+        costAmount: cost,
+        fromAccountId: cost > 0 ? byId('cash-sale-from').value : '',
+        toAccountId: byId('to').value,
+        date: byId('date').value || todayString(),
+        description: byId('description').value,
+        requestId: payload.requestId
+      };
+    }
     rpc(action, payload).then(function () {
       clearRequestId(actionKey);
       var wasCorrection = Boolean(editingTransactionId);
@@ -1522,7 +1556,7 @@
       var successMessage = wasCorrection
         ? '✓ Koreksi tersimpan. Transaksi lama tetap tercatat dengan jejak pembalik.'
         : (isCashSale
-          ? '✓ Penjualan tunai tersimpan. Saldo akun penerima bertambah sebesar harga jual; modal barang hanya disimpan sebagai rincian agar tidak dihitung dua kali.'
+          ? '✓ Penjualan tunai tersimpan. Pemasukan harga jual dan pengeluaran modal barang sudah dicatat otomatis dalam satu proses.'
           : '✓ Tersimpan. Saldo dan riwayat sedang diperbarui.');
       refreshAfterLedgerChange(successMessage);
     }).catch(function (error) {
@@ -1671,14 +1705,18 @@
     }
 
     if (button.getAttribute('data-action') === 'cancel') {
-      var okay = window.confirm('Batalkan transaksi ini? Saldo akan disesuaikan dengan transaksi pembalik dan catatan lama tetap disimpan.');
+      var okay = window.confirm(row.isLinkedCashSale
+        ? 'Batalkan seluruh penjualan tunai ini, termasuk pemasukan dan pengeluaran modal barangnya? Kedua catatan akan dibalik bersama.'
+        : 'Batalkan transaksi ini? Saldo akan disesuaikan dengan transaksi pembalik dan catatan lama tetap disimpan.');
       if (!okay) return;
       button.disabled = true;
       var cancelPayload = { transactionId: transactionId, reason: 'Dibatalkan melalui aplikasi' };
       cancelPayload.requestId = requestIdFor('cancel:' + transactionId, cancelPayload);
       rpc('cancelTransaction', cancelPayload).then(function () {
         clearRequestId('cancel:' + transactionId);
-        setMessage('history-message', '✓ Transaksi berhasil dibatalkan. Catatan lama tetap tersimpan.', false);
+        setMessage('history-message', row.isLinkedCashSale
+          ? '✓ Penjualan tunai dan catatan modalnya berhasil dibatalkan bersama.'
+          : '✓ Transaksi berhasil dibatalkan. Catatan lama tetap tersimpan.', false);
         historyPage = 1;
         return loadDashboard({ silent: true });
       }).catch(function (error) {

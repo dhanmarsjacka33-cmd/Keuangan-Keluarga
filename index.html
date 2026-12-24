@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261220-cashsale1">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261224-cashsale2">
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -130,10 +130,14 @@
           </div>
 
           <div id="cash-sale-fields" class="cash-sale-fields" hidden>
-            <label for="cash-sale-cost">Modal barang / biaya produk (Rp)
+            <label for="cash-sale-cost">Modal barang (Rp)
               <input id="cash-sale-cost" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="cash-sale-note">
             </label>
-            <p id="cash-sale-note" class="cash-sale-note">Modal ini disimpan sebagai rincian perhitungan laba/rugi, bukan pengeluaran baru. Catat pembelian stok satu kali saat uang benar-benar dibayarkan.</p>
+            <div id="cash-sale-from-wrap" class="field-block">
+              <label for="cash-sale-from">Modal dibayarkan dari akun</label>
+              <select id="cash-sale-from"></select>
+            </div>
+            <p id="cash-sale-note" class="cash-sale-note">Saat disimpan, modal otomatis dicatat sebagai pengeluaran kategori Pembelian Stok Dagang dari akun yang dipilih. Harga jual dicatat sebagai pemasukan.</p>
             <p class="cash-sale-profit" aria-live="polite"><span id="cash-sale-result-label">Estimasi laba kotor</span>: <strong id="cash-sale-profit-value">Rp0</strong></p>
           </div>
 
@@ -506,6 +510,6 @@
   </div>
 
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261220-cashsale1"></script>
+  <script src="./assets/app.js?v=20261224-cashsale2"></script>
 </body>
 </html>

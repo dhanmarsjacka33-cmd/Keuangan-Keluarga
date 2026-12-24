@@ -30,6 +30,17 @@ function getReceivableBootstrapData() {
  * Only rows posted to the ledger are returned; cancellation and correction entries
  * are preserved as separate rows linked by reversal_of.
  */
+function isLinkedCashSaleGroup_(rows, requestId) {
+  const key = String(requestId || '');
+  if (!key) return false;
+  const group = (rows || []).filter(r =>
+    String(r.request_id || '') === key && !String(r.reversal_of || '')
+  );
+  return group.length === 2 &&
+    group.some(r => String(r.description || '').indexOf('Penjualan tunai · Harga jual ') === 0) &&
+    group.some(r => String(r.description || '').indexOf('Modal barang penjualan tunai · ') === 0);
+}
+
 function getTransactionHistory(filters) {
   getCurrentUser_();
   const f=filters||{};
@@ -88,6 +99,8 @@ function getTransactionHistory(filters) {
   const items=pageRows.map(r=>{
     const id=String(r.transaction_id||'');
     const reversalOf=String(r.reversal_of||'');
+    const requestId=String(r.request_id||'');
+    const isLinkedCashSale=isLinkedCashSaleGroup_(allRows,requestId);
     const isCancelled=Boolean(cancelledBy[id]);
     const isReversal=Boolean(reversalOf);
     const typeLabel={INCOME:'Pemasukan',EXPENSE:'Pengeluaran',TRANSFER:'Transfer',OPENING_BALANCE:'Saldo awal'}[r.transaction_type]||r.transaction_type;
@@ -102,7 +115,10 @@ function getTransactionHistory(filters) {
       createdByName:userNames[String(r.created_by||'').toLowerCase()]||String(r.created_by||''),
       createdAt:formatDateTime_(r.created_at),reversalOf,
       receivableId:String(r.receivable_id||''),
-      isCancelled,isReversal,canModify:!isCancelled&&!isReversal&&!String(r.receivable_id||'')&&['INCOME','EXPENSE','TRANSFER'].includes(String(r.transaction_type))
+      isCancelled,isReversal,isLinkedCashSale,
+      canModify:!isCancelled&&!isReversal&&!isLinkedCashSale&&!String(r.receivable_id||'')&&['INCOME','EXPENSE','TRANSFER'].includes(String(r.transaction_type)),
+      canCorrect:!isCancelled&&!isReversal&&!isLinkedCashSale&&!String(r.receivable_id||'')&&['INCOME','EXPENSE','TRANSFER'].includes(String(r.transaction_type)),
+      canCancel:!isCancelled&&!isReversal&&!String(r.receivable_id||'')&&['INCOME','EXPENSE','TRANSFER'].includes(String(r.transaction_type))
     };
   });
 
@@ -211,6 +227,87 @@ function createTransaction(payload) {
   } finally { lock.releaseLock(); }
 }
 
+function createCashSale(payload) {
+  const user=getCurrentUser_(),d=payload||{};
+  const requestId=normalizeRequestId_(d.requestId);
+  if(!requestId) throw new Error('Identitas penjualan tidak ditemukan. Muat ulang lalu coba lagi.');
+  const saleAmount=Number(d.saleAmount),costAmount=Number(d.costAmount);
+  const to=String(d.toAccountId||''),from=String(d.fromAccountId||'');
+  if(!Number.isSafeInteger(saleAmount)||saleAmount<=0) throw new Error('Harga jual harus bilangan bulat rupiah lebih dari nol.');
+  if(!Number.isSafeInteger(costAmount)||costAmount<0) throw new Error('Modal barang harus bilangan bulat rupiah nol atau lebih.');
+  if(!to) throw new Error('Pilih akun penerima uang penjualan.');
+  if(costAmount>0&&!from) throw new Error('Pilih akun sumber pembayaran modal barang.');
+  const date=parseDate_(d.date);
+  const note=String(d.description||'').trim().slice(0,300);
+
+  const lock=LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    const existing=findRequestTransaction_(requestId);
+    if(existing) {
+      const prior=getTableObjects_('TRANSACTIONS').filter(r=>String(r.request_id||'')===requestId);
+      return {ok:true,duplicate:true,transactionIds:prior.map(r=>String(r.transaction_id))};
+    }
+
+    const accounts=getTableObjects_('ACCOUNTS').filter(isActiveRow_);
+    const receiver=accounts.find(a=>String(a.account_id)===to);
+    if(!receiver) throw new Error('Akun penerima uang penjualan tidak valid.');
+    const source=costAmount>0?accounts.find(a=>String(a.account_id)===from):null;
+    if(costAmount>0&&!source) throw new Error('Akun sumber modal barang tidak valid.');
+
+    const categories=getTableObjects_('CATEGORIES').filter(isActiveRow_);
+    const incomeCategory=categories.find(c=>c.category_type==='INCOME'&&String(c.category_name||'').trim().toLowerCase()==='pendapatan usaha')
+      ||categories.find(c=>c.category_type==='INCOME');
+    if(!incomeCategory) throw new Error('Kategori Pendapatan Usaha belum tersedia.');
+    const expenseCategory=costAmount>0?categories.find(c=>c.category_type==='EXPENSE'&&String(c.category_name||'').trim().toLowerCase()==='pembelian stok dagang'):null;
+    if(costAmount>0&&!expenseCategory) throw new Error('Kategori Pembelian Stok Dagang belum tersedia.');
+
+    const transactions=getTableObjects_('TRANSACTIONS');
+    if(costAmount>0) {
+      const balances=calculateBalances_(accounts,transactions);
+      if((balances[from]||0)<costAmount) {
+        throw new Error('Saldo akun sumber modal barang tidak mencukupi. Pilih akun tempat modal benar-benar dibayarkan.');
+      }
+    }
+
+    const profit=saleAmount-costAmount;
+    const moneyLabel=value=>'Rp '+Number(value).toLocaleString('id-ID');
+    const resultLabel=profit<0?'Rugi kotor ':'Laba kotor ';
+    const saleDescription='Penjualan tunai · Harga jual '+moneyLabel(saleAmount)+
+      ' · Modal barang '+moneyLabel(costAmount)+' · '+resultLabel+moneyLabel(Math.abs(profit))+
+      (note?' · '+note:'');
+    const incomeRecord=createTransactionRecord_({
+      transaction_date:date,transaction_type:'INCOME',amount:saleAmount,
+      from_account_id:'',to_account_id:to,category_id:incomeCategory.category_id,
+      description:saleDescription
+    },user,requestId);
+
+    const records=[incomeRecord];
+    if(costAmount>0) {
+      records.push(createTransactionRecord_({
+        transaction_date:date,transaction_type:'EXPENSE',amount:costAmount,
+        from_account_id:from,to_account_id:'',category_id:expenseCategory.category_id,
+        description:'Modal barang penjualan tunai · '+(note||'Penjualan tunai')
+      },user,requestId));
+    }
+
+    // The sale receipt and its cost are committed to the ledger in one append operation.
+    appendObjects_('TRANSACTIONS',records);
+    writeAuditLog_('CASH_SALE',requestId,'CREATE',{
+      saleTransactionId:incomeRecord.transaction_id,
+      costTransactionId:records.length>1?records[1].transaction_id:'',
+      saleAmount:saleAmount,costAmount:costAmount,profit:profit,
+      fromAccountId:from,toAccountId:to,requestId
+    },user.email);
+    return {
+      ok:true,duplicate:false,
+      saleTransactionId:incomeRecord.transaction_id,
+      costTransactionId:records.length>1?records[1].transaction_id:'',
+      transactionIds:records.map(r=>r.transaction_id),
+      saleAmount:saleAmount,costAmount:costAmount,profit:profit
+    };
+  } finally { lock.releaseLock(); }
+}
+
 function cancelTransaction(payload) {
   const user=getCurrentUser_(),d=payload||{},transactionId=String(d.transactionId||'');
   const requestId=normalizeRequestId_(d.requestId);
@@ -222,13 +319,25 @@ function cancelTransaction(payload) {
 
     const rows=getTableObjects_('TRANSACTIONS');
     const original=rows.find(r=>String(r.transaction_id)===transactionId);
-    validateModifiableTransaction_(original,rows);
-    const reversal=buildReversalRecord_(original,user,requestId,d.reason);
-    appendObject_('TRANSACTIONS',reversal);
+    validateModifiableTransaction_(original,rows,true);
+    const originals=isLinkedCashSaleGroup_(rows,String(original.request_id||''))
+      ? rows.filter(r=>String(r.request_id||'')===String(original.request_id||'')&&!String(r.reversal_of||''))
+      : [original];
+    originals.forEach(r=>validateModifiableTransaction_(r,rows,true));
+    const reversals=originals.map(r=>buildReversalRecord_(r,user,requestId,d.reason));
+    appendObjects_('TRANSACTIONS',reversals);
     writeAuditLog_('TRANSACTION',transactionId,'CANCEL',{
-      reversalTransactionId:reversal.transaction_id,reason:reversal.description,requestId
+      reversalTransactionIds:reversals.map(r=>r.transaction_id),
+      cancelledTransactionIds:originals.map(r=>r.transaction_id),
+      groupedCashSale:originals.length>1,
+      reason:String(d.reason||'').trim(),requestId
     },user.email);
-    return {ok:true,reversalTransactionId:reversal.transaction_id};
+    return {
+      ok:true,reversalTransactionId:reversals[0].transaction_id,
+      reversalTransactionIds:reversals.map(r=>r.transaction_id),
+      cancelledTransactionIds:originals.map(r=>r.transaction_id),
+      groupedCashSale:originals.length>1
+    };
   } finally { lock.releaseLock(); }
 }
 
@@ -280,7 +389,7 @@ function findRequestTransaction_(requestId,preferReplacement) {
   return rows[0];
 }
 
-function validateModifiableTransaction_(original,rows) {
+function validateModifiableTransaction_(original,rows,allowLinkedCashSale) {
   if(!original) throw new Error('Transaksi tidak ditemukan.');
   if(original.status!=='POSTED') throw new Error('Transaksi ini sudah tidak aktif.');
   if(!['INCOME','EXPENSE','TRANSFER'].includes(String(original.transaction_type))) {
@@ -289,6 +398,9 @@ function validateModifiableTransaction_(original,rows) {
   if(String(original.reversal_of||'')) throw new Error('Catatan pembalik tidak dapat dikoreksi atau dibatalkan lagi.');
   if(rows.some(r=>String(r.reversal_of||'')===String(original.transaction_id))) {
     throw new Error('Transaksi ini sudah pernah dibatalkan atau dikoreksi.');
+  }
+  if(!allowLinkedCashSale&&isLinkedCashSaleGroup_(rows,String(original.request_id||''))) {
+    throw new Error('Penjualan tunai otomatis harus dibatalkan sebagai satu kesatuan. Koreksi per baris tidak diizinkan.');
   }
 }
 

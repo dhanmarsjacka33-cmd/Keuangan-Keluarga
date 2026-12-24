@@ -26,13 +26,14 @@ Status: pengguna sudah berhasil menghubungkan frontend GitHub Pages dengan backe
 
 ## Penjualan tunai Modal Dagang
 
-1. Pilih jenis **Penjualan tunai**. Pastikan akun penerima otomatis memilih Modal Dagang bila tersedia dan kategori pemasukan memilih Pendapatan Usaha.
+1. Pilih jenis **Penjualan tunai**. Pastikan akun penerima dan sumber modal default ke Modal Dagang; keduanya dapat diganti sesuai arus uang sebenarnya.
 2. Masukkan harga jual Rp100.000 dan modal barang Rp70.000. Pastikan perkiraan laba kotor menampilkan Rp30.000.
-3. Simpan transaksi. Pastikan hanya satu transaksi INCOME Rp100.000 yang dibuat pada akun penerima; saldo akun bertambah Rp100.000, bukan Rp30.000.
-4. Periksa riwayat. Keterangan harus memuat harga jual Rp100.000, modal barang Rp70.000, dan laba kotor Rp30.000.
-5. Pastikan modal barang tidak menimbulkan transaksi EXPENSE kedua. Bila pembelian stok sudah dicatat sebagai pengeluaran saat pembayaran, jangan mencatat modal yang sama lagi ketika barang terjual.
-6. Uji penjualan rugi (modal lebih besar daripada harga jual), modal nol, modal kosong, penerimaan ke akun selain Modal Dagang, serta koreksi transaksi penjualan tunai.
-7. Ulangi alur pemasukan biasa, pengeluaran, dan transfer untuk memastikan perilaku lama tidak berubah.
+3. Simpan satu kali. Pastikan backend menambahkan satu transaksi INCOME Rp100.000 ke akun penerima dan satu transaksi EXPENSE Rp70.000 dari akun sumber, dalam satu append; saldo bersih berubah Rp30.000 bila sumber dan tujuan akun sama.
+4. Pastikan pemasukan bulan berjalan bertambah Rp100.000 dan pengeluaran bertambah Rp70.000; kategori masing-masing adalah Pendapatan Usaha dan Pembelian Stok Dagang.
+5. Kirim ulang request dengan request_id yang sama. Pastikan kedua baris tidak digandakan.
+6. Pastikan riwayat menandai kedua baris terkait penjualan tunai, tidak menyediakan koreksi satu per satu, dan pembatalan dari salah satu baris membuat dua transaksi pembalik.
+7. Uji saldo sumber tidak cukup, modal nol (hanya satu pemasukan), modal melebihi harga jual, sumber dan penerima akun yang sama, serta sumber dan penerima berbeda.
+8. Ulangi alur pemasukan biasa, pengeluaran, transfer, dan piutang. Pastikan mekanisme piutang tetap tidak berubah.
 
 ## Piutang Modal Dagang dan pengakuan pemasukan saat pembayaran (aturan B)
 
