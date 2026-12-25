@@ -335,20 +335,31 @@
 
   function renderReceivables(items) {
     var rows = Array.isArray(items) ? items : [];
-    var total = rows.reduce(function (sum, item) { return sum + Number(item.outstanding || 0); }, 0);
+    var isSettled = function (item) {
+      return item.status === 'LUNAS' || Number(item.outstanding || 0) <= 0;
+    };
+    var activeRows = rows.filter(function (item) { return !isSettled(item); });
+    var paidRows = rows.filter(isSettled);
+    var total = activeRows.reduce(function (sum, item) {
+      return sum + Number(item.outstanding || 0);
+    }, 0);
     byId('receivable-total').textContent = money(total);
+
     var accounts = (data && data.accounts || []);
     var accountOptions = accounts.map(function (account) {
       return '<option value="' + escapeHtml(account.id) + '">' + escapeHtml(account.name) + '</option>';
     }).join('');
-    byId('receivable-list').innerHTML = rows.map(function (item) {
-      var statusLabel = item.status === 'LUNAS' ? 'LUNAS' : (item.status === 'PARTIAL' ? 'DIBAYAR SEBAGIAN' : 'BELUM LUNAS');
-      var statusClass = item.status === 'LUNAS' ? 'is-paid' : (item.status === 'PARTIAL' ? 'is-partial' : 'is-unpaid');
+
+    function renderReceivableCard(item) {
+      var statusLabel = isSettled(item) ? 'LUNAS' :
+        (item.status === 'PARTIAL' ? 'DIBAYAR SEBAGIAN' : 'BELUM LUNAS');
+      var statusClass = isSettled(item) ? 'is-paid' :
+        (item.status === 'PARTIAL' ? 'is-partial' : 'is-unpaid');
       var message = 'Assalamu’alaikum ' + item.customerName + ', izin mengingatkan pembayaran penjualan ' +
         (item.description || 'Modal Dagang') + '. Sisa tagihan saat ini ' + money(item.outstanding) +
         '. Mohon kabari jika sudah melakukan pembayaran. Terima kasih.';
       var whatsappUrl = 'https://wa.me/' + encodeURIComponent(item.whatsapp) + '?text=' + encodeURIComponent(message);
-      var paymentForm = item.outstanding > 0
+      var paymentForm = Number(item.outstanding || 0) > 0
         ? '<details class="receivable-payment"><summary>＋ Catat pembayaran</summary><form data-receivable-payment="' + escapeHtml(item.id) +
           '" class="receivable-payment-form"><label>Nominal diterima (Rp)<input name="amount" type="number" min="1" max="' + item.outstanding +
           '" step="1" inputmode="numeric" required placeholder="Maks. ' + item.outstanding + '"></label>' +
@@ -363,10 +374,28 @@
         '</b></div><div><small>Sudah dibayar</small><b>' + money(item.paidAmount) +
         '</b></div><div><small>Sisa piutang</small><b class="receivable-outstanding">' + money(item.outstanding) +
         '</b></div></div>' +
-        (item.outstanding > 0 ? '<div class="receivable-actions"><a class="button button-secondary whatsapp-reminder" href="' +
+        (Number(item.outstanding || 0) > 0 ? '<div class="receivable-actions"><a class="button button-secondary whatsapp-reminder" href="' +
           whatsappUrl + '" target="_blank" rel="noopener">Ingatkan via WhatsApp</a></div>' + paymentForm : '') +
         '</article>';
-    }).join('') || '<p class="empty-state">Belum ada penjualan yang tercatat sebagai piutang.</p>';
+    }
+
+    byId('receivable-list').innerHTML = activeRows.map(renderReceivableCard).join('') ||
+      '<p class="empty-state">' + (paidRows.length
+        ? 'Tidak ada piutang aktif. Semua penjualan piutang sudah lunas.'
+        : 'Belum ada penjualan yang tercatat sebagai piutang.') + '</p>';
+
+    var paidHistory = byId('receivable-paid-history');
+    if (paidHistory) {
+      if (paidRows.length) {
+        paidHistory.hidden = false;
+        paidHistory.innerHTML =
+          '<details class="receivable-paid-details"><summary>Riwayat piutang lunas (' + paidRows.length + ')</summary>' +
+          '<div class="receivable-list receivable-paid-list">' + paidRows.map(renderReceivableCard).join('') + '</div></details>';
+      } else {
+        paidHistory.hidden = true;
+        paidHistory.innerHTML = '';
+      }
+    }
   }
 
   function getHistoryFilters() {
