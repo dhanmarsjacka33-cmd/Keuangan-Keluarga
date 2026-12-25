@@ -36,7 +36,7 @@ Modal Dagang adalah kelompok saldo yang dialokasikan untuk usaha. Omzet tidak sa
 - Pembayaran sebagian mengurangi sisa piutang. Pemasukan hanya sebesar uang yang benar-benar diterima; pelunasan tidak menghitung ulang nilai penjualan.
 - Nomor WhatsApp pelanggan disimpan bersama data piutang untuk membuka pengingat penagihan melalui WhatsApp.
 - Kolom `receivable_id` pada TRANSACTIONS menghubungkan penerimaan pembayaran dan catatan pembaliknya dengan piutang. Migrasi kolom bersifat tambahan; baris transaksi lama tidak dihapus atau ditulis ulang.
-- Piutang yang sudah lunas tetap tersimpan sebagai riwayat.
+- Piutang yang sudah lunas tetap tersimpan sebagai riwayat dan disembunyikan dari daftar piutang aktif secara default; riwayat dapat dibuka dari bagian **Riwayat piutang lunas**. Data penjualan dan pembayaran tidak dihapus.
 
 ## Keamanan dan koreksi
 Akses diverifikasi di server berdasarkan email Google yang diizinkan. Transaksi dicatat dengan identitas pencatat. Koreksi/pembatalan transaksi dari UI belum tersedia; jangan menghapus baris transaksi secara manual.
