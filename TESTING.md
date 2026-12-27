@@ -70,3 +70,13 @@ Status: pengguna sudah berhasil menghubungkan frontend GitHub Pages dengan backe
 - [ ] Pilih pelanggan tersimpan saat mencatat piutang; nama dan WhatsApp harus terisi otomatis.
 - [ ] Pastikan riwayat piutang lama muncul pada pelanggan yang cocok dan saldo piutang tidak berubah.
 - [ ] Pastikan riwayat pembelian dan total pembayaran per pelanggan sesuai dengan daftar piutang.
+
+
+## Habit Keluarga: perkiraan waktu dan pengurutan
+1. Edit kebiasaan pribadi dan isi Perkiraan waktu, misalnya Tahajjud 03:00, Qabliyah Shubuh 04:25, dan Shubuh Berjamaah 04:30. Simpan dan muat ulang Habit; jam harus tetap tersimpan.
+2. Pastikan waktu tampil di bawah nama kebiasaan dalam daftar mingguan.
+3. Tekan Urut waktu pada tab Saya, Pasangan, dan Bersama. Daftar yang sedang dibuka harus diurutkan paling pagi ke paling malam; kebiasaan tanpa waktu berada di bagian akhir dan mempertahankan urutan relatifnya.
+4. Uji dua kebiasaan dengan jam yang sama; urutan relatif sebelumnya harus tetap.
+5. Uji Atur urutan setelah Urut waktu. Nama habit harus tetap terbaca karena kontrol pindah ke baris bawah nama.
+6. Pastikan pengurutan hanya mengubah preferensi urutan tampilan, bukan data centang, frekuensi, atau riwayat penyelesaian.
+7. Perbarui Database.gs dan HabitService.gs pada Apps Script, lalu deploy versi Web App baru. Pastikan kolom scheduled_time ditambahkan di ujung tabel HABITS tanpa menghapus kolom atau data lama.

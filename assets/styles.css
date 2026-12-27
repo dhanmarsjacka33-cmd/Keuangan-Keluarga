@@ -1796,3 +1796,51 @@ footer { color: #718278; }
   .habit-week-name-copy strong { font-size:.82rem; }
   .habit-week-name-copy small { font-size:.66rem; }
 }
+
+
+/* Habit order mode: keep the full habit name visible above its controls. */
+.habit-toolbar-actions { flex-wrap: wrap; }
+.habit-view.is-order-mode .habit-week-grid-head,
+.habit-view.is-order-mode .habit-week-row {
+  grid-template-columns: minmax(230px, 2.1fr) repeat(7, minmax(48px, 1fr));
+  min-width: 566px;
+}
+.habit-view.is-order-mode .habit-week-name {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 9px 10px;
+}
+.habit-view.is-order-mode .habit-week-name-copy {
+  width: 100%;
+  flex: 0 0 auto;
+}
+.habit-view.is-order-mode .habit-week-name-copy strong {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.habit-view.is-order-mode .habit-week-name-copy small {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+.habit-view.is-order-mode .habit-week-row-tools {
+  width: 100%;
+  justify-content: flex-start;
+}
+.habit-time-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: .66rem;
+  line-height: 1.45;
+}
+@media (max-width: 560px) {
+  .habit-view.is-order-mode .habit-week-grid-head,
+  .habit-view.is-order-mode .habit-week-row {
+    grid-template-columns: minmax(218px, 2fr) repeat(7, minmax(48px, 1fr));
+    min-width: 554px;
+  }
+}

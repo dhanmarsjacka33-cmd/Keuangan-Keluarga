@@ -9,7 +9,7 @@ const TABLE_SCHEMAS = Object.freeze({
   CUSTOMERS: ['customer_id','customer_name','whatsapp','notes','is_active','created_by','created_at','updated_at'],
   RECEIVABLES: ['receivable_id','sale_date','customer_name','whatsapp','description','original_amount','created_by','created_at','request_id','customer_id'],
   AUDIT_LOGS: ['log_id','entity_type','entity_id','action','actor_email','created_at','details_json'],
-  HABITS: ['habit_id','owner_email','name','description','category','frequency_days','visibility','is_active','created_at','updated_at','archived_at','request_id','habit_scope'],
+  HABITS: ['habit_id','owner_email','name','description','category','frequency_days','visibility','is_active','created_at','updated_at','archived_at','request_id','habit_scope','scheduled_time'],
   HABIT_LOGS: ['log_id','habit_id','habit_date','owner_email','status','note','completed_at','updated_at'],
   HABIT_ORDER: ['order_id','user_email','list_key','habit_ids_json','updated_at']
 });

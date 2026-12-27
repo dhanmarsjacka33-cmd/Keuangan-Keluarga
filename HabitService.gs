@@ -91,6 +91,7 @@ function getHabitData(payload) {
       id,
       name: String(habit.name || ''),
       description: String(habit.description || ''),
+      plannedTime: normalizeHabitTime_(habit.scheduled_time || ''),
       category: String(habit.category || 'OTHER'),
       categoryLabel: HABIT_CATEGORY_LABELS_[String(habit.category || 'OTHER')] || 'Lainnya',
       frequencyDays: normalizeHabitDays_(habit.frequency_days),
@@ -122,6 +123,7 @@ function getHabitData(payload) {
       id,
       name: String(habit.name || ''),
       description: String(habit.description || ''),
+      plannedTime: normalizeHabitTime_(habit.scheduled_time || ''),
       category: String(habit.category || 'OTHER'),
       categoryLabel: HABIT_CATEGORY_LABELS_[String(habit.category || 'OTHER')] || 'Lainnya',
       frequencyDays: normalizeHabitDays_(habit.frequency_days),
@@ -335,6 +337,7 @@ function saveHabit(payload) {
   const id = String(d.id || '').trim();
   const name = String(d.name || '').trim();
   const description = String(d.description || '').trim().slice(0, 300);
+  const plannedTime = normalizeHabitTime_(d.plannedTime || '');
   const category = String(d.category || 'OTHER').toUpperCase();
   const scope = String(d.scope || 'PERSONAL').toUpperCase();
   const visibility = scope === 'FAMILY' ? 'SHARED' : String(d.visibility || 'PRIVATE').toUpperCase();
@@ -358,6 +361,7 @@ function saveHabit(payload) {
       updateHabitRowFields_('HABITS', 'habit_id', id, {
         name,
         description,
+        scheduled_time: plannedTime,
         category,
         frequency_days: frequencyDays.join(','),
         habit_scope: scope,
@@ -384,6 +388,7 @@ function saveHabit(payload) {
       owner_email: user.email,
       name,
       description,
+      scheduled_time: plannedTime,
       category,
       frequency_days: frequencyDays.join(','),
       visibility,
@@ -485,6 +490,15 @@ function archiveHabit(payload) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function normalizeHabitTime_(value) {
+  const time = String(value || '').trim();
+  if (!time) return '';
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+    throw new Error('Perkiraan waktu harus menggunakan format jam 00:00 sampai 23:59.');
+  }
+  return time;
 }
 
 function normalizeHabitDate_(value) {
