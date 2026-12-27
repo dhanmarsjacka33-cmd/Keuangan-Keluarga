@@ -886,8 +886,9 @@
   function habitWeekNameCellHtml(habit, listKey, index, total, allowActions) {
     var actions = allowActions ? habitActionsMenuHtml(habit, listKey === 'FAMILY') : '';
     var tools = habitOrderControlsHtml(listKey, habit.id, index, total);
+    var timeLabel = habit.plannedTime ? String(habit.plannedTime).replace(':', '.') + ' · ' : '';
     var name = '<strong>' + escapeHtml(habit.name) + '</strong>' +
-      '<small>' + escapeHtml(habit.categoryLabel) + '</small>';
+      '<small>' + escapeHtml(timeLabel + habit.categoryLabel) + '</small>';
     return '<div class="habit-week-name">' +
       '<div class="habit-week-name-copy">' + name + '</div>' +
       '<div class="habit-week-row-tools">' + tools + actions + '</div>' +
@@ -1109,7 +1110,7 @@
     snapshot[property] = ordered;
   }
 
-  function persistHabitOrder(listKey, orderedVisibleIds) {
+  function persistHabitOrder(listKey, orderedVisibleIds, successMessage) {
     if (!habitData || habitOrderSaving.has(listKey)) return;
     var snapshot = habitData;
     var property = habitOrderProperty(listKey);
@@ -1141,7 +1142,7 @@
       }
       applyHabitOrderResponse(snapshot, listKey, result && result.habitIds);
       renderHabitData(snapshot);
-      setMessage('habit-message', '✓ Urutan kebiasaan tersimpan.', false);
+      setMessage('habit-message', successMessage || '✓ Urutan kebiasaan tersimpan.', false);
     }).catch(function (error) {
       habitOrderSaving.delete(listKey);
       if (habitData !== snapshot) {
@@ -1152,6 +1153,42 @@
       renderHabitData(snapshot);
       setMessage('habit-message', error.message || 'Urutan belum berhasil disimpan. Urutan sebelumnya dikembalikan.', true);
     });
+  }
+
+  function sortHabitListByTime() {
+    if (!habitData) return;
+    var listKey = activeHabitTab === 'family' ? 'FAMILY' :
+      (activeHabitTab === 'shared' ? 'SHARED' : 'OWN');
+    var property = habitOrderProperty(listKey);
+    var items = (habitData[property] || []).filter(scheduledOnSelectedDate);
+    var validTime = function (value) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || '')); };
+    var timedCount = items.filter(function (item) { return validTime(item.plannedTime); }).length;
+    if (!items.length) {
+      setMessage('habit-message', 'Belum ada kebiasaan pada daftar ini.', false);
+      return;
+    }
+    if (!timedCount) {
+      setMessage('habit-message', 'Isi Perkiraan waktu pada pengaturan kebiasaan terlebih dahulu, lalu pilih Urut waktu.', true);
+      return;
+    }
+    var sorted = items.map(function (item, index) {
+      return { item: item, index: index, time: validTime(item.plannedTime) ? String(item.plannedTime) : '' };
+    }).sort(function (a, b) {
+      if (a.time && !b.time) return -1;
+      if (!a.time && b.time) return 1;
+      if (a.time && b.time && a.time !== b.time) return a.time.localeCompare(b.time);
+      return a.index - b.index;
+    });
+    var ids = sorted.map(function (entry) { return String(entry.item.id); });
+    var currentIds = items.map(function (item) { return String(item.id); });
+    if (ids.every(function (id, index) { return id === currentIds[index]; })) {
+      setMessage('habit-message', 'Urutan sudah sesuai waktu. Kebiasaan tanpa waktu tetap berada di bagian akhir.', false);
+      return;
+    }
+    var tabLabel = activeHabitTab === 'family' ? 'Bersama' :
+      (activeHabitTab === 'shared' ? 'Pasangan' : 'Saya');
+    persistHabitOrder(listKey, ids,
+      '✓ Daftar ' + tabLabel + ' sudah diurutkan berdasarkan waktu. Kebiasaan tanpa waktu diletakkan di akhir.');
   }
 
   function moveHabitOrderItem(listKey, id, direction) {
@@ -1262,6 +1299,7 @@
     byId('habit-id').value = habit.id;
     byId('habit-name').value = habit.name;
     byId('habit-description').value = habit.description || '';
+    byId('habit-time').value = habit.plannedTime || '';
     byId('habit-category').value = habit.category;
     byId('habit-visibility').value = habit.visibility;
     setHabitScope(habit.scope || 'PERSONAL');
@@ -1324,6 +1362,7 @@
       : 'Mode pengurutan selesai.', false);
   });
   byId('habit-cancel-edit').addEventListener('click', resetHabitForm);
+  byId('habit-sort-time').addEventListener('click', sortHabitListByTime);
 
   byId('habit-form').addEventListener('submit', function (event) {
     event.preventDefault();
@@ -1340,6 +1379,7 @@
       id: editingHabitId,
       name: byId('habit-name').value.trim(),
       description: byId('habit-description').value.trim(),
+      plannedTime: byId('habit-time').value || '',
       category: byId('habit-category').value,
       scope: selectedHabitScope(),
       frequencyDays: selectedDays,
