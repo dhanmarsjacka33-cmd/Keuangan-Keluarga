@@ -1798,49 +1798,104 @@ footer { color: #718278; }
 }
 
 
-/* Habit order mode: keep the full habit name visible above its controls. */
+/* Temporary, frontend-only Habit ordering editor. */
 .habit-toolbar-actions { flex-wrap: wrap; }
-.habit-view.is-order-mode .habit-week-grid-head,
-.habit-view.is-order-mode .habit-week-row {
-  grid-template-columns: minmax(230px, 2.1fr) repeat(7, minmax(48px, 1fr));
-  min-width: 566px;
-}
-.habit-view.is-order-mode .habit-week-name {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  padding: 9px 10px;
-}
-.habit-view.is-order-mode .habit-week-name-copy {
-  width: 100%;
-  flex: 0 0 auto;
-}
-.habit-view.is-order-mode .habit-week-name-copy strong {
+.habit-view.is-order-mode .habit-week-grid-head { display: none; }
+.habit-view.is-order-mode .habit-week-scroll {
   overflow: visible;
-  text-overflow: clip;
+  min-width: 0;
+}
+.habit-view.is-order-mode .habit-week-grid-list {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.habit-order-editor-intro {
+  padding: 10px 12px;
+  border: 1px solid #dce9df;
+  border-radius: 10px;
+  background: #f7faf7;
+  color: #587064;
+  font-size: .72rem;
+  line-height: 1.45;
+}
+.habit-order-editor-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #e0e9e3;
+  border-radius: 12px;
+  background: #fff;
+}
+.habit-order-number {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: #edf6ef;
+  color: #1d684c;
+  font-size: .82rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.habit-order-editor-copy { min-width: 0; }
+.habit-order-editor-copy strong {
+  display: block;
+  color: #203d32;
+  font-size: .88rem;
+  line-height: 1.35;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.habit-view.is-order-mode .habit-week-name-copy small {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-}
-.habit-view.is-order-mode .habit-week-row-tools {
-  width: 100%;
-  justify-content: flex-start;
-}
-.habit-time-note {
+.habit-order-editor-copy small {
   display: block;
   margin-top: 4px;
-  color: var(--muted);
-  font-size: .66rem;
-  line-height: 1.45;
+  color: #78877e;
+  font-size: .67rem;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.habit-order-editor-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.habit-order-editor-buttons button {
+  min-width: 86px;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 1px solid #dce9df;
+  border-radius: 9px;
+  background: #f8fbf8;
+  color: #246448;
+  font-size: .7rem;
+  font-weight: 850;
+  cursor: pointer;
+}
+.habit-order-editor-buttons button:disabled {
+  opacity: .35;
+  cursor: default;
 }
 @media (max-width: 560px) {
-  .habit-view.is-order-mode .habit-week-grid-head,
-  .habit-view.is-order-mode .habit-week-row {
-    grid-template-columns: minmax(218px, 2fr) repeat(7, minmax(48px, 1fr));
-    min-width: 554px;
+  .habit-order-editor-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
+  }
+  .habit-order-number { width: 32px; height: 32px; }
+  .habit-order-editor-copy strong { font-size: .84rem; }
+  .habit-order-editor-buttons {
+    grid-column: 2;
+    flex-direction: row;
+  }
+  .habit-order-editor-buttons button {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
   }
 }

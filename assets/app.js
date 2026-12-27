@@ -886,9 +886,8 @@
   function habitWeekNameCellHtml(habit, listKey, index, total, allowActions) {
     var actions = allowActions ? habitActionsMenuHtml(habit, listKey === 'FAMILY') : '';
     var tools = habitOrderControlsHtml(listKey, habit.id, index, total);
-    var timeLabel = habit.plannedTime ? String(habit.plannedTime).replace(':', '.') + ' · ' : '';
     var name = '<strong>' + escapeHtml(habit.name) + '</strong>' +
-      '<small>' + escapeHtml(timeLabel + habit.categoryLabel) + '</small>';
+      '<small>' + escapeHtml(habit.categoryLabel) + '</small>';
     return '<div class="habit-week-name">' +
       '<div class="habit-week-name-copy">' + name + '</div>' +
       '<div class="habit-week-row-tools">' + tools + actions + '</div>' +
@@ -914,6 +913,31 @@
       habitWeekNameCellHtml(habit, 'FAMILY', index, total, true) + cells + '</article>';
   }
 
+  function habitOrderEditorRowHtml(habit, listKey, index, total) {
+    var saving = habitOrderSaving.has(listKey);
+    var subtitle = [habit.categoryLabel, habit.description].filter(Boolean).join(' · ');
+    return '<article class="habit-order-editor-row" data-order-row="' + listKey +
+      '" data-order-id="' + escapeHtml(habit.id) + '">' +
+      '<span class="habit-order-number" aria-label="Urutan ke ' + (index + 1) + '">' + (index + 1) + '</span>' +
+      '<div class="habit-order-editor-copy"><strong>' + escapeHtml(habit.name) + '</strong>' +
+      (subtitle ? '<small>' + escapeHtml(subtitle) + '</small>' : '') + '</div>' +
+      '<div class="habit-order-editor-buttons">' +
+      '<button type="button" data-habit-order-move="up" data-order-list="' + listKey +
+      '" data-id="' + escapeHtml(habit.id) + '" aria-label="Naikkan ' + escapeHtml(habit.name) + '"' +
+      ((saving || index === 0) ? ' disabled' : '') + '>↑ Naik</button>' +
+      '<button type="button" data-habit-order-move="down" data-order-list="' + listKey +
+      '" data-id="' + escapeHtml(habit.id) + '" aria-label="Turunkan ' + escapeHtml(habit.name) + '"' +
+      ((saving || index === total - 1) ? ' disabled' : '') + '>↓ Turun</button>' +
+      '</div></article>';
+  }
+
+  function renderHabitOrderEditor(items, listKey) {
+    if (!items.length) return '<p class="empty-state">Belum ada kebiasaan untuk diurutkan.</p>';
+    return '<div class="habit-order-editor-intro">Atur dari urutan pertama ke terakhir. Tekan Naik atau Turun untuk memindahkan satu posisi; perubahan langsung disimpan.</div>' +
+      items.map(function (habit, index) {
+        return habitOrderEditorRowHtml(habit, listKey, index, items.length);
+      }).join('');
+  }
   function adjustHabitStat(stat, delta) {
     if (!stat) return;
     stat.completed = Math.max(0, Math.min(Number(stat.scheduled || 0), Number(stat.completed || 0) + delta));
@@ -1018,15 +1042,21 @@
     var ownHabits = result.ownHabits || [];
     var sharedHabits = result.sharedHabits || [];
     var familyHabits = result.familyHabits || [];
-    byId('habit-own-list').innerHTML = ownHabits.map(function (habit, index) {
-      return habitCardHtml(habit, true, index, ownHabits.length, weekDates);
-    }).join('') || '<p class="empty-state">Belum ada target pribadi. Tekan “Tambah kebiasaan” untuk membuat target pertama.</p>';
-    byId('habit-shared-list').innerHTML = sharedHabits.map(function (habit, index) {
-      return habitCardHtml(habit, false, index, sharedHabits.length, weekDates);
-    }).join('') || '<p class="empty-state">Pasangan belum membagikan kebiasaan untuk dipantau.</p>';
-    byId('habit-family-list').innerHTML = familyHabits.map(function (habit, index) {
-      return familyHabitCardHtml(habit, index, familyHabits.length, weekDates);
-    }).join('') || '<p class="empty-state">Belum ada target bersama. Tambahkan kebiasaan dan pilih jenis “Bersama”.</p>';
+    byId('habit-own-list').innerHTML = habitOrderMode
+      ? renderHabitOrderEditor(ownHabits, 'OWN')
+      : (ownHabits.map(function (habit, index) {
+          return habitCardHtml(habit, true, index, ownHabits.length, weekDates);
+        }).join('') || '<p class="empty-state">Belum ada target pribadi. Tekan “Tambah kebiasaan” untuk membuat target pertama.</p>');
+    byId('habit-shared-list').innerHTML = habitOrderMode
+      ? renderHabitOrderEditor(sharedHabits, 'SHARED')
+      : (sharedHabits.map(function (habit, index) {
+          return habitCardHtml(habit, false, index, sharedHabits.length, weekDates);
+        }).join('') || '<p class="empty-state">Pasangan belum membagikan kebiasaan untuk dipantau.</p>');
+    byId('habit-family-list').innerHTML = habitOrderMode
+      ? renderHabitOrderEditor(familyHabits, 'FAMILY')
+      : (familyHabits.map(function (habit, index) {
+          return familyHabitCardHtml(habit, index, familyHabits.length, weekDates);
+        }).join('') || '<p class="empty-state">Belum ada target bersama. Tambahkan kebiasaan dan pilih jenis “Bersama”.</p>');
 
     activateHabitTab(activeHabitTab);
     setMessage('habit-message', 'Tandai pencapaian langsung pada kolom hari yang sesuai. Hari mendatang belum bisa dicentang.', false);
@@ -1155,42 +1185,6 @@
     });
   }
 
-  function sortHabitListByTime() {
-    if (!habitData) return;
-    var listKey = activeHabitTab === 'family' ? 'FAMILY' :
-      (activeHabitTab === 'shared' ? 'SHARED' : 'OWN');
-    var property = habitOrderProperty(listKey);
-    var items = (habitData[property] || []).filter(scheduledOnSelectedDate);
-    var validTime = function (value) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || '')); };
-    var timedCount = items.filter(function (item) { return validTime(item.plannedTime); }).length;
-    if (!items.length) {
-      setMessage('habit-message', 'Belum ada kebiasaan pada daftar ini.', false);
-      return;
-    }
-    if (!timedCount) {
-      setMessage('habit-message', 'Isi Perkiraan waktu pada pengaturan kebiasaan terlebih dahulu, lalu pilih Urut waktu.', true);
-      return;
-    }
-    var sorted = items.map(function (item, index) {
-      return { item: item, index: index, time: validTime(item.plannedTime) ? String(item.plannedTime) : '' };
-    }).sort(function (a, b) {
-      if (a.time && !b.time) return -1;
-      if (!a.time && b.time) return 1;
-      if (a.time && b.time && a.time !== b.time) return a.time.localeCompare(b.time);
-      return a.index - b.index;
-    });
-    var ids = sorted.map(function (entry) { return String(entry.item.id); });
-    var currentIds = items.map(function (item) { return String(item.id); });
-    if (ids.every(function (id, index) { return id === currentIds[index]; })) {
-      setMessage('habit-message', 'Urutan sudah sesuai waktu. Kebiasaan tanpa waktu tetap berada di bagian akhir.', false);
-      return;
-    }
-    var tabLabel = activeHabitTab === 'family' ? 'Bersama' :
-      (activeHabitTab === 'shared' ? 'Pasangan' : 'Saya');
-    persistHabitOrder(listKey, ids,
-      '✓ Daftar ' + tabLabel + ' sudah diurutkan berdasarkan waktu. Kebiasaan tanpa waktu diletakkan di akhir.');
-  }
-
   function moveHabitOrderItem(listKey, id, direction) {
     if (!habitData || habitOrderSaving.has(listKey)) return;
     var property = habitOrderProperty(listKey);
@@ -1299,7 +1293,6 @@
     byId('habit-id').value = habit.id;
     byId('habit-name').value = habit.name;
     byId('habit-description').value = habit.description || '';
-    byId('habit-time').value = habit.plannedTime || '';
     byId('habit-category').value = habit.category;
     byId('habit-visibility').value = habit.visibility;
     setHabitScope(habit.scope || 'PERSONAL');
@@ -1357,12 +1350,12 @@
     byId('habit-view').classList.toggle('is-order-mode', habitOrderMode);
     byId('habit-order-toggle').setAttribute('aria-pressed', habitOrderMode ? 'true' : 'false');
     byId('habit-order-toggle').textContent = habitOrderMode ? 'Selesai mengatur' : 'Atur urutan';
+    if (habitData) renderHabitData(habitData);
     setMessage('habit-message', habitOrderMode
-      ? 'Mode pengurutan aktif. Geser ikon ≡ atau gunakan tombol naik/turun.'
+      ? 'Mode pengurutan aktif. Daftar bernomor menampilkan nama lengkap; gunakan Naik dan Turun.'
       : 'Mode pengurutan selesai.', false);
   });
   byId('habit-cancel-edit').addEventListener('click', resetHabitForm);
-  byId('habit-sort-time').addEventListener('click', sortHabitListByTime);
 
   byId('habit-form').addEventListener('submit', function (event) {
     event.preventDefault();
@@ -1379,7 +1372,6 @@
       id: editingHabitId,
       name: byId('habit-name').value.trim(),
       description: byId('habit-description').value.trim(),
-      plannedTime: byId('habit-time').value || '',
       category: byId('habit-category').value,
       scope: selectedHabitScope(),
       frequencyDays: selectedDays,
