@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261225-receivable3">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261227-habittime1">
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -357,6 +357,7 @@
           </div>
           <div class="habit-toolbar-actions">
             <button id="habit-week-today" class="button button-secondary" type="button">Minggu ini</button>
+            <button id="habit-sort-time" class="button button-secondary" type="button" title="Urutkan daftar yang sedang dibuka berdasarkan perkiraan waktu">Urut waktu</button>
             <button id="habit-refresh" class="button button-secondary" type="button" aria-label="Perbarui Habit">↻</button>
             <button id="habit-order-toggle" class="button button-secondary habit-order-toggle" type="button" aria-pressed="false">Atur urutan</button>
           </div>
@@ -456,6 +457,10 @@
             <label for="habit-description">Target atau keterangan (opsional)
               <input id="habit-description" type="text" maxlength="300" placeholder="Contoh: membaca buku sebelum tidur">
             </label>
+            <label for="habit-time">Perkiraan waktu (opsional)
+              <input id="habit-time" type="time" step="60">
+              <small class="habit-time-note">Jam rencana untuk melakukan kebiasaan ini. Gunakan tombol “Urut waktu” agar daftar tersusun dari paling pagi.</small>
+            </label>
             <fieldset class="habit-scope-field">
               <legend>Jenis kebiasaan</legend>
               <div class="habit-scope-picker">
@@ -511,6 +516,6 @@
   </div>
 
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261225-receivable3"></script>
+  <script src="./assets/app.js?v=20261227-habittime1"></script>
 </body>
 </html>
