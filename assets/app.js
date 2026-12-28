@@ -1753,7 +1753,7 @@
     setMessage('receivable-message', '', false);
     rpc('createReceivableSale', payload).then(function (result) {
       if (!result || result.costHandled !== true) {
-        throw new Error('Backend GAS belum mendukung pencatatan modal. Perbarui Receivables.gs dan Database.gs di Apps Script, deploy versi baru, lalu ulangi Simpan piutang dengan isian yang sama. Jangan buat piutang baru.');
+        throw new Error('Backend GAS belum mendukung pencatatan modal. Perbarui Database.gs, Receivables.gs, dan FinanceService.gs di Apps Script, deploy versi baru, lalu ulangi Simpan piutang dengan isian yang sama. Jangan buat piutang baru.');
       }
       clearRequestId('receivable-create');
       byId('receivable-form').reset();
