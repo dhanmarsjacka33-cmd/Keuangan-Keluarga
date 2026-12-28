@@ -35,16 +35,18 @@ Status: pengguna sudah berhasil menghubungkan frontend GitHub Pages dengan backe
 7. Uji saldo sumber tidak cukup, modal nol (hanya satu pemasukan), modal melebihi harga jual, sumber dan penerima akun yang sama, serta sumber dan penerima berbeda.
 8. Ulangi alur pemasukan biasa, pengeluaran, transfer, dan piutang. Pastikan mekanisme piutang tetap tidak berubah.
 
-## Piutang Modal Dagang dan pengakuan pemasukan saat pembayaran (aturan B)
+## Piutang Modal Dagang dan modal barang
 
-1. Terapkan skema baru. Pastikan tabel `RECEIVABLES` terbentuk dan kolom `receivable_id` ditambahkan di ujung tabel `TRANSACTIONS`; data dan kolom lama harus tetap utuh.
-2. Buat penjualan kredit dummy Rp500.000 dengan nama dan nomor WhatsApp. Pastikan piutang muncul dengan status BELUM LUNAS, total sisa piutang Rp500.000, pemasukan bulan ini tidak berubah, dan saldo seluruh akun tidak berubah.
-3. Catat pembayaran sebagian Rp200.000 ke salah satu akun. Pastikan status menjadi DIBAYAR SEBAGIAN, sisa piutang Rp300.000, transaksi INCOME Rp200.000 tercatat pada tanggal pembayaran, saldo akun penerima bertambah Rp200.000, dan pemasukan bulan ini bertambah Rp200.000.
-4. Catat pelunasan Rp300.000. Pastikan status menjadi LUNAS, sisa piutang nol, saldo akun penerima bertambah Rp300.000, dan total pemasukan yang diakui dari piutang tersebut tepat Rp500.000 (bukan Rp1.000.000). Piutang tersebut hilang dari daftar aktif dan muncul dalam bagian Riwayat piutang lunas yang tertutup secara default.
-5. Periksa tombol Ingatkan via WhatsApp. Pastikan nomor 08... dibuka sebagai nomor 62... dan pesan berisi nama pelanggan serta sisa tagihan yang benar.
-6. Uji nomor WhatsApp tidak valid, nominal nol/negatif/desimal, pembayaran melebihi sisa piutang, akun penerima tidak valid, dan pengiriman ulang dengan request_id sama. Semua permintaan tidak valid harus ditolak dan pengiriman ulang tidak boleh menggandakan pemasukan.
-7. Pastikan transaksi pembayaran piutang memiliki `receivable_id` dan pembatalan/pembalik yang terkait tetap membawa ID tersebut. Penjualan piutang yang belum dibayar tidak boleh menghasilkan baris pemasukan.
-8. Lakukan seluruh pengujian dengan data dummy atau salinan spreadsheet sebelum memakai data keluarga sebenarnya.
+1. Terapkan perubahan skema. Pastikan kolom `cost_amount`, `cost_account_id`, `cost_date`, `cost_already_recorded`, dan `cost_transaction_id` ditambahkan di ujung tabel `RECEIVABLES`; semua kolom dan baris lama tetap utuh.
+2. Buat piutang dummy harga jual Rp500.000, modal Rp300.000, pilih Modal Dagang sebagai sumber dan status modal belum dicatat. Pastikan satu transaksi EXPENSE Rp300.000 kategori Pembelian Stok Dagang dibuat, saldo Modal Dagang berkurang Rp300.000, dan tidak ada pemasukan penjualan kredit.
+3. Pastikan kartu piutang menampilkan modal Rp300.000 dan laba kotor Rp200.000. Jika modal lebih besar dari harga jual, tampilkan rugi kotor.
+4. Buat piutang kedua dengan modal Rp300.000 dan status sudah dicatat sebagai pengeluaran. Pastikan nilai modal tetap tersimpan untuk menghitung laba kotor, tetapi tidak ada transaksi EXPENSE tambahan.
+5. Catat pembayaran sebagian Rp200.000. Pastikan status menjadi DIBAYAR SEBAGIAN, sisa piutang Rp300.000, transaksi INCOME Rp200.000 tercatat pada tanggal pembayaran, dan saldo akun penerima bertambah Rp200.000.
+6. Catat pelunasan Rp300.000. Pastikan status menjadi LUNAS, sisa piutang nol, saldo akun penerima bertambah Rp300.000, dan total pemasukan yang diakui tepat Rp500.000.
+7. Kirim ulang permintaan dengan `request_id` sama. Pastikan tidak ada transaksi modal atau piutang yang digandakan. Uji pemulihan bila transaksi modal sudah tersimpan tetapi penulisan baris piutang gagal.
+8. Uji saldo sumber tidak cukup, akun sumber tidak valid, modal nol, modal lebih besar dari harga jual, dan status modal sudah dicatat. Semua kondisi harus menghasilkan saldo dan laba/rugi yang tepat.
+9. Pastikan transaksi modal tidak memakai `receivable_id`, sedangkan transaksi pembayaran tetap memakai `receivable_id` agar pengeluaran modal tidak mengurangi hitungan pembayaran piutang.
+10. Pastikan piutang lama tetap ada dengan status modal belum memiliki data. Jangan memotong saldo atau menebak modal pada transaksi lama. Uji seluruh skenario dengan data dummy atau salinan spreadsheet.
 
 
 

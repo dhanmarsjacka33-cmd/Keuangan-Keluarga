@@ -22,7 +22,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <title>Keuangan Keluarga</title>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261227-habitorder-temp1">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261228-receivablecost1">
 </head>
 <body>
   <main id="login-screen" class="login-screen">
@@ -223,9 +223,27 @@
               <label for="receivable-whatsapp">Nomor WhatsApp
                 <input id="receivable-whatsapp" name="whatsapp" type="tel" inputmode="tel" maxlength="20" required placeholder="081234567890">
               </label>
-              <label for="receivable-amount">Total penjualan (Rp)
+              <label for="receivable-amount">Harga jual / total tagihan (Rp)
                 <input id="receivable-amount" name="amount" type="number" min="1" step="1" inputmode="numeric" required placeholder="0">
               </label>
+              <label for="receivable-cost">Modal barang (Rp)
+                <input id="receivable-cost" name="costAmount" type="number" min="0" step="1" inputmode="numeric" value="0" required placeholder="0">
+                <small class="receivable-cost-hint">Masukkan biaya barang yang sudah dibayarkan untuk penjualan ini. Isi 0 bila tidak ada modal.</small>
+              </label>
+              <label for="receivable-cost-status">Status pencatatan modal
+                <select id="receivable-cost-status" name="costStatus">
+                  <option value="NOT_RECORDED" selected>Belum dicatat sebagai pengeluaran — catat otomatis</option>
+                  <option value="ALREADY_RECORDED">Sudah dicatat sebagai pengeluaran — jangan potong lagi</option>
+                </select>
+              </label>
+              <div id="receivable-cost-fields" class="receivable-cost-fields">
+                <label for="receivable-cost-account">Modal dibayar dari akun
+                  <select id="receivable-cost-account" name="costAccountId" required><option value="">Memuat akun...</option></select>
+                </label>
+                <label for="receivable-cost-date">Tanggal modal dibayarkan
+                  <input id="receivable-cost-date" name="costDate" type="date" required>
+                </label>
+              </div>
               <div class="receivable-form-row">
                 <label for="receivable-date">Tanggal penjualan
                   <input id="receivable-date" name="date" type="date" required>
@@ -511,6 +529,6 @@
   </div>
 
   <script src="./assets/config.js"></script>
-  <script src="./assets/app.js?v=20261227-habitorder-temp1"></script>
+  <script src="./assets/app.js?v=20261228-receivablecost1"></script>
 </body>
 </html>

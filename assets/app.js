@@ -326,11 +326,30 @@
             customer.history.map(function (sale) {
               return '<div class="customer-history-row"><span>' + escapeHtml(sale.date) + ' · ' +
                 escapeHtml(sale.description || 'Penjualan') + '</span><b>' + money(sale.originalAmount) +
-                '</b><small>Terbayar ' + money(sale.paidAmount) + ' · Sisa ' + money(sale.outstanding) + '</small></div>';
+                '</b><small>Terbayar ' + money(sale.paidAmount) + ' · Sisa ' + money(sale.outstanding) +
+                (sale.costAmount === null || sale.costAmount === undefined ? ' · Modal belum ada data' :
+                  ' · Modal ' + money(sale.costAmount) + ' · ' +
+                  (Number(sale.grossProfit || 0) < 0 ? 'Rugi kotor ' : 'Laba kotor ') + money(Math.abs(Number(sale.grossProfit || 0)))) +
+                '</small></div>';
             }).join('') + '</details>'
           : '<p class="receivable-description">Belum ada riwayat pembelian.</p>') +
         '</article>';
     }).join('') || '<p class="empty-state">Belum ada pelanggan tersimpan.</p>';
+  }
+
+  function updateReceivableCostFields() {
+    var amountInput = byId('receivable-cost');
+    var statusSelect = byId('receivable-cost-status');
+    var fields = byId('receivable-cost-fields');
+    var accountSelect = byId('receivable-cost-account');
+    var dateInput = byId('receivable-cost-date');
+    if (!amountInput || !statusSelect || !fields || !accountSelect || !dateInput) return;
+    var amount = Number(amountInput.value || 0);
+    var alreadyRecorded = statusSelect.value === 'ALREADY_RECORDED';
+    var showFields = amount > 0 && !alreadyRecorded;
+    fields.hidden = !showFields;
+    accountSelect.required = showFields;
+    dateInput.required = showFields;
   }
 
   function renderReceivables(items) {
@@ -349,12 +368,28 @@
     var accountOptions = accounts.map(function (account) {
       return '<option value="' + escapeHtml(account.id) + '">' + escapeHtml(account.name) + '</option>';
     }).join('');
+    var costAccountSelect = byId('receivable-cost-account');
+    if (costAccountSelect) {
+      var previousCostAccount = costAccountSelect.value;
+      costAccountSelect.innerHTML = accountOptions;
+      var preferredCostAccount = accounts.find(function (account) { return account.id === previousCostAccount; }) ||
+        accounts.find(function (account) { return account.type === 'BUSINESS_CAPITAL'; }) || accounts[0];
+      if (preferredCostAccount) costAccountSelect.value = preferredCostAccount.id;
+    }
+    updateReceivableCostFields();
 
     function renderReceivableCard(item) {
       var statusLabel = isSettled(item) ? 'LUNAS' :
         (item.status === 'PARTIAL' ? 'DIBAYAR SEBAGIAN' : 'BELUM LUNAS');
       var statusClass = isSettled(item) ? 'is-paid' :
         (item.status === 'PARTIAL' ? 'is-partial' : 'is-unpaid');
+      var costSummary = item.costAmount === null || item.costAmount === undefined
+        ? '<p class="receivable-cost-summary">Modal barang belum memiliki data (piutang lama).</p>'
+        : '<p class="receivable-cost-summary">Modal barang ' + money(item.costAmount) +
+          ' · ' + (Number(item.grossProfit || 0) < 0 ? 'Rugi kotor ' : 'Laba kotor ') +
+          money(Math.abs(Number(item.grossProfit || 0))) + ' · ' +
+          (item.costAlreadyRecorded ? 'modal sudah dicatat sebelumnya' :
+            (Number(item.costAmount || 0) > 0 ? 'modal dicatat otomatis' : 'tanpa modal barang')) + '</p>';
       var message = 'Assalamu’alaikum ' + item.customerName + ', izin mengingatkan pembayaran penjualan ' +
         (item.description || 'Modal Dagang') + '. Sisa tagihan saat ini ' + money(item.outstanding) +
         '. Mohon kabari jika sudah melakukan pembayaran. Terima kasih.';
@@ -381,6 +416,7 @@
         escapeHtml(item.customerName) + '</strong><small>' + escapeHtml(item.date) + ' · ' +
         escapeHtml(item.whatsapp) + '</small></div><span class="receivable-status ' + statusClass + '">' + statusLabel + '</span></div>' +
         (item.description ? '<p class="receivable-description">' + escapeHtml(item.description) + '</p>' : '') +
+        costSummary +
         '<div class="receivable-amount-grid"><div><small>Total penjualan</small><b>' + money(item.originalAmount) +
         '</b></div><div><small>Sudah dibayar</small><b>' + money(item.paidAmount) +
         '</b></div><div><small>Sisa piutang</small><b class="receivable-outstanding">' + money(item.outstanding) +
@@ -450,10 +486,13 @@
       if (!data) return;
       data.receivables = Array.isArray(result && result.receivables) ? result.receivables : [];
       data.customers = Array.isArray(result && result.customers) ? result.customers : [];
+      data.receivableCostTrackingEnabled = result && result.costTrackingEnabled === true;
       receivablesLoaded = true;
+      byId('receivable-save').disabled = !data.receivableCostTrackingEnabled;
       renderReceivables(data.receivables);
       renderCustomers(data.customers);
-      setMessage('receivable-message', '', false);
+      setMessage('receivable-message', data.receivableCostTrackingEnabled ? '' :
+        'Pencatatan modal piutang belum aktif di GAS. Perbarui Database.gs, Receivables.gs, dan FinanceService.gs lalu deploy versi baru sebelum membuat piutang.', !data.receivableCostTrackingEnabled);
     }).catch(function (error) {
       receivablesLoaded = false;
       setMessage('receivable-message',
@@ -1670,14 +1709,27 @@
   });
 
   byId('receivable-date').value = todayString();
+  byId('receivable-cost-date').value = todayString();
+  byId('receivable-cost').value = '0';
+  updateReceivableCostFields();
+  byId('receivable-cost').addEventListener('input', updateReceivableCostFields);
+  byId('receivable-cost-status').addEventListener('change', updateReceivableCostFields);
   byId('receivable-form').addEventListener('submit', function (event) {
     event.preventDefault();
     if (!data) return;
+    if (data.receivableCostTrackingEnabled !== true) {
+      setMessage('receivable-message', 'Pencatatan modal piutang belum aktif di GAS. Perbarui Database.gs, Receivables.gs, dan FinanceService.gs lalu deploy versi baru sebelum membuat piutang.', true);
+      return;
+    }
     var payload = {
       customerId: byId('receivable-customer-select').value,
       customerName: byId('receivable-customer').value.trim(),
       whatsapp: byId('receivable-whatsapp').value.trim(),
       amount: Number(byId('receivable-amount').value),
+      costAmount: Number(byId('receivable-cost').value),
+      costAlreadyRecorded: byId('receivable-cost-status').value === 'ALREADY_RECORDED',
+      costAccountId: byId('receivable-cost-status').value === 'ALREADY_RECORDED' ? '' : byId('receivable-cost-account').value,
+      costDate: byId('receivable-cost-date').value || byId('receivable-date').value || todayString(),
       date: byId('receivable-date').value || todayString(),
       description: byId('receivable-description').value.trim()
     };
@@ -1685,18 +1737,39 @@
       setMessage('receivable-message', 'Masukkan nominal penjualan yang valid.', true);
       return;
     }
+    if (!Number.isSafeInteger(payload.costAmount) || payload.costAmount < 0) {
+      setMessage('receivable-message', 'Modal barang harus berupa rupiah bulat nol atau lebih.', true);
+      return;
+    }
+    if (payload.costAmount > 0 && !payload.costAlreadyRecorded &&
+        (!payload.costAccountId || !payload.costDate)) {
+      setMessage('receivable-message', 'Pilih akun sumber dan tanggal pembayaran modal barang.', true);
+      return;
+    }
     payload.requestId = requestIdFor('receivable-create', payload);
     var button = byId('receivable-save');
     button.disabled = true;
     button.textContent = 'Menyimpan...';
     setMessage('receivable-message', '', false);
-    rpc('createReceivableSale', payload).then(function () {
+    rpc('createReceivableSale', payload).then(function (result) {
+      if (!result || result.costHandled !== true) {
+        throw new Error('Backend GAS belum mendukung pencatatan modal. Perbarui Database.gs, Receivables.gs, dan FinanceService.gs di Apps Script, deploy versi baru, lalu ulangi Simpan piutang dengan isian yang sama. Jangan buat piutang baru.');
+      }
       clearRequestId('receivable-create');
       byId('receivable-form').reset();
       byId('receivable-date').value = todayString();
-      setMessage('receivable-message', '✓ Piutang tersimpan. Belum ada pemasukan atau perubahan saldo kas.', false);
-      return loadReceivableData(true).catch(function () {
-        setMessage('receivable-message', '✓ Piutang tersimpan. Data belum termuat ulang; tekan Perbarui.', false);
+      byId('receivable-cost-date').value = todayString();
+      byId('receivable-cost').value = '0';
+      byId('receivable-cost-status').value = 'NOT_RECORDED';
+      updateReceivableCostFields();
+      var successText = payload.costAmount > 0
+        ? (payload.costAlreadyRecorded
+          ? '✓ Piutang tersimpan. Modal barang sudah dicatat sebelumnya, jadi saldo tidak dipotong lagi.'
+          : '✓ Piutang dan pengeluaran modal tersimpan. Saldo akun sumber berkurang ' + money(payload.costAmount) + '.')
+        : '✓ Piutang tersimpan tanpa pengeluaran modal tambahan. Belum ada pemasukan kas sampai pelanggan membayar.';
+      setMessage('receivable-message', successText, false);
+      return loadDashboard({ silent: true }).catch(function () {
+        setMessage('receivable-message', successText + ' Saldo belum termuat ulang; tekan Perbarui.', false);
       });
     }).catch(function (error) {
       setMessage('receivable-message', error.message || 'Piutang belum berhasil disimpan.', true);
