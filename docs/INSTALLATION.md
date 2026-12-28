@@ -27,6 +27,18 @@ Untuk mengaktifkan fitur piutang pada database keluarga yang sudah berjalan, per
 
 Jangan menjalankan ulang inisialisasi kata sandi untuk aktivasi fitur piutang. Tidak diperlukan reset atau penghapusan data keluarga.
 
+
+### Pembaruan pencatatan modal barang pada piutang
+
+Untuk mengaktifkan formulir piutang yang mencatat modal barang:
+
+1. Ganti isi file `Database.gs`, `Receivables.gs`, dan `FinanceService.gs` pada project Apps Script dengan versi terbaru dari branch `main`.
+2. Simpan perubahan, lalu buka **Deploy > Manage deployments**, edit Web App yang sama, pilih **New version**, dan deploy. URL `/exec` tetap sama.
+3. Saat aplikasi membaca tabel `RECEIVABLES`, backend akan menambahkan kolom `cost_amount`, `cost_account_id`, `cost_date`, `cost_already_recorded`, dan `cost_transaction_id` di bagian paling kanan. Data dan kolom lama tidak dihapus atau ditulis ulang.
+4. Setelah backend aktif, muat ulang aplikasi GitHub Pages. Tidak perlu membuat spreadsheet baru atau menjalankan ulang `initializeDatabase()`.
+
+Penting: perbarui dan deploy GAS **sebelum** menggunakan formulir frontend terbaru. Jika fitur modal belum terdeteksi, tombol Simpan piutang akan dinonaktifkan sampai ketiga file backend mendukungnya. Piutang lama tetap dipertahankan dan nilai modalnya tidak akan ditebak atau dipotong otomatis.
+
 ### Catatan autentikasi
 
 - Pengguna masuk memakai email anggota keluarga yang sudah aktif di tabel `USERS` dan kata sandi.
