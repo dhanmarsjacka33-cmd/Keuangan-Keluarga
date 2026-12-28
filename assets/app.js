@@ -486,10 +486,13 @@
       if (!data) return;
       data.receivables = Array.isArray(result && result.receivables) ? result.receivables : [];
       data.customers = Array.isArray(result && result.customers) ? result.customers : [];
+      data.receivableCostTrackingEnabled = result && result.costTrackingEnabled === true;
       receivablesLoaded = true;
+      byId('receivable-save').disabled = !data.receivableCostTrackingEnabled;
       renderReceivables(data.receivables);
       renderCustomers(data.customers);
-      setMessage('receivable-message', '', false);
+      setMessage('receivable-message', data.receivableCostTrackingEnabled ? '' :
+        'Pencatatan modal piutang belum aktif di GAS. Perbarui Database.gs, Receivables.gs, dan FinanceService.gs lalu deploy versi baru sebelum membuat piutang.', !data.receivableCostTrackingEnabled);
     }).catch(function (error) {
       receivablesLoaded = false;
       setMessage('receivable-message',
@@ -1714,6 +1717,10 @@
   byId('receivable-form').addEventListener('submit', function (event) {
     event.preventDefault();
     if (!data) return;
+    if (data.receivableCostTrackingEnabled !== true) {
+      setMessage('receivable-message', 'Pencatatan modal piutang belum aktif di GAS. Perbarui Database.gs, Receivables.gs, dan FinanceService.gs lalu deploy versi baru sebelum membuat piutang.', true);
+      return;
+    }
     var payload = {
       customerId: byId('receivable-customer-select').value,
       customerName: byId('receivable-customer').value.trim(),
