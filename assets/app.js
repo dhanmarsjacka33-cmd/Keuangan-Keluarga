@@ -359,13 +359,17 @@
         (item.description || 'Modal Dagang') + '. Sisa tagihan saat ini ' + money(item.outstanding) +
         '. Mohon kabari jika sudah melakukan pembayaran. Terima kasih.';
       var whatsappFallbackUrl = 'https://wa.me/' + encodeURIComponent(item.whatsapp) + '?text=' + encodeURIComponent(message);
+      var whatsappBusinessStoreUrl = 'https://play.google.com/store/apps/details?id=com.whatsapp.w4b';
       var isAndroid = /android/i.test(navigator.userAgent || '');
-      // Target the WhatsApp Business Android package explicitly; keep wa.me as a safe fallback.
+      // Explicitly target WhatsApp Business. Never fall back to generic wa.me on Android,
+      // because Android may open the user's personal WhatsApp as the default handler.
       var whatsappUrl = isAndroid
         ? 'intent://send?phone=' + encodeURIComponent(item.whatsapp) + '&text=' + encodeURIComponent(message) +
-          '#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=' +
-          encodeURIComponent(whatsappFallbackUrl) + ';end'
+          '#Intent;scheme=whatsapp;package=com.whatsapp.w4b;action=android.intent.action.VIEW;' +
+          'category=android.intent.category.BROWSABLE;S.browser_fallback_url=' +
+          encodeURIComponent(whatsappBusinessStoreUrl) + ';end'
         : whatsappFallbackUrl;
+      var whatsappTarget = isAndroid ? '_self' : '_blank';
       var paymentForm = Number(item.outstanding || 0) > 0
         ? '<details class="receivable-payment"><summary>＋ Catat pembayaran</summary><form data-receivable-payment="' + escapeHtml(item.id) +
           '" class="receivable-payment-form"><label>Nominal diterima (Rp)<input name="amount" type="number" min="1" max="' + item.outstanding +
@@ -382,7 +386,7 @@
         '</b></div><div><small>Sisa piutang</small><b class="receivable-outstanding">' + money(item.outstanding) +
         '</b></div></div>' +
         (Number(item.outstanding || 0) > 0 ? '<div class="receivable-actions"><a class="button button-secondary whatsapp-reminder" href="' +
-          whatsappUrl + '" target="_blank" rel="noopener">' + (isAndroid ? 'Ingatkan via WhatsApp Business' : 'Ingatkan via WhatsApp') + '</a></div>' + paymentForm : '') +
+          whatsappUrl + '" target="' + whatsappTarget + '" rel="noopener">' + (isAndroid ? 'Ingatkan via WhatsApp Business' : 'Ingatkan via WhatsApp') + '</a></div>' + paymentForm : '') +
         '</article>';
     }
 

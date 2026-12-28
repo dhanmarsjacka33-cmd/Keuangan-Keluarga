@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'keuangan-keluarga-pwa-20261228-wabusiness1';
+const CACHE_NAME = 'keuangan-keluarga-pwa-20261228-wabusiness2';
 const APP_SHELL = [
   './',
   './index.html',
