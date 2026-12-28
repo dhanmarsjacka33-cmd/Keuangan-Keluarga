@@ -23,7 +23,7 @@ function getReceivableBootstrapData() {
   const customers=buildCustomersList_(
     getTableObjects_('CUSTOMERS').filter(isActiveRow_), receivables
   );
-  return {receivables:receivables,customers:customers};
+  return {receivables:receivables,customers:customers,costTrackingEnabled:true};
 }
 /**
  * Complete, server-filtered transaction history. Pagination is applied after filters.
