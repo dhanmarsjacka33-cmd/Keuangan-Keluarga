@@ -31,11 +31,14 @@ Modal Dagang adalah kelompok saldo yang dialokasikan untuk usaha. Omzet tidak sa
 - Formulir ini bukan sistem persediaan atau laporan laba-rugi penuh; perhitungan stok tersisa dan HPP lintas stok memerlukan modul tersendiri.
 
 ## Piutang Modal Dagang
-- Penjualan kredit disimpan sebagai piutang dan **tidak** menambah pemasukan, saldo Modal Dagang, atau saldo kas pada saat penjualan.
-- Setiap pembayaran piutang dicatat sebagai transaksi pemasukan pada tanggal uang diterima dan menambah akun penerima yang dipilih.
-- Pembayaran sebagian mengurangi sisa piutang. Pemasukan hanya sebesar uang yang benar-benar diterima; pelunasan tidak menghitung ulang nilai penjualan.
-- Nomor WhatsApp pelanggan disimpan bersama data piutang untuk membuka pengingat penagihan melalui WhatsApp.
-- Kolom `receivable_id` pada TRANSACTIONS menghubungkan penerimaan pembayaran dan catatan pembaliknya dengan piutang. Migrasi kolom bersifat tambahan; baris transaksi lama tidak dihapus atau ditulis ulang.
+- Penjualan kredit disimpan sebagai piutang dan belum menjadi pemasukan. Ketika piutang dibuat, formulir juga meminta **modal barang** agar laba/rugi kotor dapat dihitung.
+- Jika modal belum pernah dicatat sebagai pengeluaran, aplikasi membuat satu transaksi EXPENSE kategori **Pembelian Stok Dagang** dari akun sumber dan tanggal pembayaran yang dipilih. Saldo akun sumber berkurang pada saat pencatatan modal ini.
+- Jika modal sudah pernah dicatat saat pembelian stok, pengguna memilih **Sudah dicatat sebagai pengeluaran**. Nilai modal tetap disimpan untuk menghitung laba/rugi kotor, tetapi tidak dibuatkan pengeluaran kedua.
+- Harga jual dikurangi modal barang menjadi laba/rugi kotor. Penjualan kredit sendiri tidak menambah kas; kas hanya bertambah saat pembayaran pelanggan benar-benar diterima.
+- Setiap pembayaran piutang dicatat sebagai transaksi pemasukan pada tanggal uang diterima dan menambah akun penerima yang dipilih. Pembayaran sebagian mengurangi sisa piutang.
+- Nomor WhatsApp pelanggan disimpan bersama data piutang untuk membuka pengingat penagihan melalui WhatsApp Business pada Android.
+- Kolom `receivable_id` pada TRANSACTIONS menghubungkan penerimaan pembayaran dan catatan pembaliknya dengan piutang. Transaksi pengeluaran modal tidak memakai `receivable_id` agar tidak salah dihitung sebagai pembayaran pelanggan.
+- Piutang lama tetap tersimpan. Nilai modal tidak ditebak atau dipotong otomatis untuk data lama; modal lama yang belum dicatat harus disesuaikan satu kali secara manual atau melalui penyesuaian khusus.
 - Piutang yang sudah lunas tetap tersimpan sebagai riwayat dan disembunyikan dari daftar piutang aktif secara default; riwayat dapat dibuka dari bagian **Riwayat piutang lunas**. Data penjualan dan pembayaran tidak dihapus.
 
 ## Keamanan dan koreksi
